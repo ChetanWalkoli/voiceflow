@@ -36,22 +36,28 @@ Responsibilities:
 - Communicate with the OS solely through `window.voiceflow`.
 - Zero direct access to Node.js or privileged OS APIs.
 
-## 2. Window Management
+## 2. Application Lifecycle & Window Management (Feature 1)
 
-Current (Phase 0):
-- Single primary window (`mainWindow`) created via `src/main/app/window-manager.ts`.
+Main-process startup and teardown are split into three focused modules under `src/main/app/`:
+
+- **`app-lifecycle.ts` (`AppLifecycle`):** Orchestrates single-instance locking, `whenReady()` initialization, CSP/IPC setup, `second-instance` and `activate` handling, initialization error recovery, `before-quit` cleanup, and `window-all-closed` exit behavior (quitting on Windows / non-macOS).
+- **`window-manager.ts` (`WindowManager`):** Centralizes creation and state management of the single primary window (`createMainWindow`, `focusOrCreateMainWindow`, `minimizeMainWindow`, `maximizeOrRestoreMainWindow`, `closeMainWindow`, `dispose`). Prevents duplicate main windows, restores minimized or hidden windows on focus, handles `did-finish-load`, `did-fail-load`, `render-process-gone`, `ready-to-show`, and `closed`.
+- **`cleanup-manager.ts` (`CleanupManager`):** Registers named sync/async cleanup callbacks executed once in LIFO order during shutdown. Isolates individual task errors and prevents duplicate cleanup execution.
+- **`index.ts`:** Minimal entry point that constructs and starts `AppLifecycle`.
+
+Secure defaults preserved on every main window:
+- `contextIsolation: true`
+- `nodeIntegration: false`
+- `sandbox: true`
+- `webSecurity: true`
+- `allowRunningInsecureContent: false`
 - Starts hidden (`show: false`) and reveals on `ready-to-show` to prevent white flash.
-- Secure defaults:
-  - `contextIsolation: true`
-  - `nodeIntegration: false`
-  - `sandbox: true`
-  - `webSecurity: true`
-  - `allowRunningInsecureContent: false`
 - Navigation and `window.open` attempts to arbitrary origins are blocked.
 
 Future:
-- Floating always-on-top recording widget window managed by the same window manager.
+- Floating always-on-top recording widget window managed by `WindowManager`.
 - System tray integration for quick toggle and minimize-to-tray behavior.
+- Persistent window bounds (deferred until SQLite is introduced).
 
 ## 3. IPC Architecture
 

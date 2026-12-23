@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Current Phase | Phase 0 — Project Initialization & Architecture Foundation |
-| Status | Completed (Pending Approval for Phase 1) |
+| Current Phase | Feature 1 — Electron Application Lifecycle & Window Management |
+| Status | Completed (Pending Approval & Git Commit/Push Permission) |
 | Last Verified Date | 2026-12-23 |
 | Node.js Version | v26.12.0 |
 | pnpm Version | v12.5.1 |
@@ -18,6 +18,12 @@
   - Minimal desktop application shell with branding, sidebar navigation, dashboard placeholder, application status, settings view, and light/dark theme tokens.
   - ESLint, Prettier, Vitest, React Testing Library, and GitHub Actions CI workflow configured.
   - Product, architecture, security, data, feature, development, testing, roadmap, and ADR documentation authored.
+- **Feature 1 — Electron Application Lifecycle & Window Management**
+  - Implemented `CleanupManager` (LIFO, error-isolated, idempotent shutdown disposal).
+  - Upgraded `WindowManager` (single main window tracking, duplicate prevention, restore/show/focus, minimize/maximize/restore/close/dispose, renderer load/crash failure logging).
+  - Implemented `AppLifecycle` (single-instance lock, `whenReady` orchestration, `second-instance`/`activate`, `before-quit` cleanup, `window-all-closed` Windows behavior, startup error recovery).
+  - Simplified `src/main/index.ts` to a minimal entry point.
+  - Added unit tests for `CleanupManager`, `WindowManager`, and `AppLifecycle`.
 
 ## Pending Phases
 
