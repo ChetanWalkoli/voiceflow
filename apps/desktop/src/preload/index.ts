@@ -3,6 +3,7 @@ import {
   IPC_CHANNELS,
   type PingRequest,
   type UpdateAppSettingsRequest,
+  type UpdateShortcutRequest,
   type VoiceflowApi,
 } from '@voiceflow/shared-types';
 import {
@@ -11,7 +12,10 @@ import {
   AppStatusSchema,
   PingRequestSchema,
   PingResponseSchema,
+  ShortcutStatusSchema,
   UpdateAppSettingsRequestSchema,
+  UpdateShortcutRequestSchema,
+  UpdateShortcutResultSchema,
 } from '@voiceflow/shared-schemas';
 
 const voiceflowApi: VoiceflowApi = {
@@ -49,6 +53,24 @@ const voiceflowApi: VoiceflowApi = {
     reset: async () => {
       const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_RESET);
       return AppSettingsSchema.parse(result);
+    },
+  },
+  shortcuts: {
+    getStatus: async () => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.SHORTCUTS_GET_STATUS);
+      return ShortcutStatusSchema.parse(result);
+    },
+    update: async (request: UpdateShortcutRequest) => {
+      const validatedRequest = UpdateShortcutRequestSchema.parse(request);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.SHORTCUTS_UPDATE,
+        validatedRequest,
+      );
+      return UpdateShortcutResultSchema.parse(result);
+    },
+    reset: async () => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.SHORTCUTS_RESET);
+      return UpdateShortcutResultSchema.parse(result);
     },
   },
 };

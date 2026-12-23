@@ -13,6 +13,7 @@ import type { DatabaseManager } from '../../src/main/database/database-manager.j
 import { MigrationRunner } from '../../src/main/database/migration-runner.js';
 import { DATABASE_MIGRATIONS } from '../../src/main/database/migrations/index.js';
 import { SettingsRepository } from '../../src/main/database/repositories/settings-repository.js';
+import type { ShortcutManager } from '../../src/main/shortcuts/shortcut-manager.js';
 
 const openDbs: Database.Database[] = [];
 
@@ -85,14 +86,32 @@ function createMockTrayManager(initialized = true) {
   return tray;
 }
 
+function createMockShortcutManager(ok = true) {
+  const manager = {
+    initialize: vi.fn(() => ({
+      ok,
+      status: {
+        enabled: true,
+        configuredAccelerator: 'CommandOrControl+Shift+Space',
+        activeAccelerator: ok ? 'CommandOrControl+Shift+Space' : null,
+        state: ok ? ('active' as const) : ('conflict' as const),
+        error: ok ? null : 'conflict',
+      },
+    })),
+    dispose: vi.fn(),
+  };
+  return manager as unknown as ShortcutManager & typeof manager;
+}
+
 const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('AppLifecycle', () => {
-  it('initializes CSP, database, IPC, tray, and main window when lock is acquired', async () => {
+  it('initializes CSP, database, IPC, tray, window, and shortcuts when lock is acquired', async () => {
     const { electronApp } = createMockElectronApp({ lock: true });
     const windowManager = createMockWindowManager();
     const databaseManager = createMockDatabaseManager();
     const trayManager = createMockTrayManager(true);
+    const shortcutManager = createMockShortcutManager(true);
     const cleanupManager = new CleanupManager();
     const applyCsp = vi.fn();
     const registerIpc = vi.fn();
@@ -105,6 +124,7 @@ describe('AppLifecycle', () => {
       databaseManager,
       cleanupManager,
       createTrayManager: () => trayManager,
+      createShortcutManager: () => shortcutManager,
       applyCsp,
       registerIpc,
       unregisterIpc: vi.fn(),
@@ -119,6 +139,32 @@ describe('AppLifecycle', () => {
     expect(registerIpc).toHaveBeenCalledTimes(1);
     expect(trayManager.initialize).toHaveBeenCalledTimes(1);
     expect(windowManager.createMainWindow).toHaveBeenCalledWith({ startHidden: false });
+    expect(shortcutManager.initialize).toHaveBeenCalledTimes(1);
+    expect(electronApp.quit).not.toHaveBeenCalled();
+  });
+
+  it('does not crash when global shortcut registration fails on startup', async () => {
+    const { electronApp } = createMockElectronApp({ lock: true });
+    const shortcutManager = createMockShortcutManager(false);
+
+    const lifecycle = new AppLifecycle({
+      electronApp,
+      getDefaultSession: () => ({}) as Session,
+      platform: 'win32',
+      windowManager: createMockWindowManager(),
+      databaseManager: createMockDatabaseManager(),
+      cleanupManager: new CleanupManager(),
+      createTrayManager: () => createMockTrayManager(true),
+      createShortcutManager: () => shortcutManager,
+      applyCsp: vi.fn(),
+      registerIpc: vi.fn(),
+      unregisterIpc: vi.fn(),
+    });
+
+    const started = lifecycle.start();
+    await flushPromises();
+
+    expect(started).toBe(true);
     expect(electronApp.quit).not.toHaveBeenCalled();
   });
 
@@ -128,7 +174,6 @@ describe('AppLifecycle', () => {
 
     const { electronApp } = createMockElectronApp({ lock: true });
     const windowManager = createMockWindowManager();
-    const trayManager = createMockTrayManager(true);
 
     const lifecycle = new AppLifecycle({
       electronApp,
@@ -137,7 +182,8 @@ describe('AppLifecycle', () => {
       windowManager,
       databaseManager: createMockDatabaseManager(db),
       cleanupManager: new CleanupManager(),
-      createTrayManager: () => trayManager,
+      createTrayManager: () => createMockTrayManager(true),
+      createShortcutManager: () => createMockShortcutManager(true),
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
       unregisterIpc: vi.fn(),
@@ -165,6 +211,7 @@ describe('AppLifecycle', () => {
       databaseManager: createMockDatabaseManager(db),
       cleanupManager: new CleanupManager(),
       createTrayManager: () => trayManager,
+      createShortcutManager: () => createMockShortcutManager(true),
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
       unregisterIpc: vi.fn(),
@@ -182,6 +229,7 @@ describe('AppLifecycle', () => {
     const windowManager = createMockWindowManager();
     const databaseManager = createMockDatabaseManager();
     const createTrayManager = vi.fn(() => createMockTrayManager(true));
+    const createShortcutManager = vi.fn(() => createMockShortcutManager(true));
 
     const lifecycle = new AppLifecycle({
       electronApp,
@@ -191,6 +239,7 @@ describe('AppLifecycle', () => {
       databaseManager,
       cleanupManager: new CleanupManager(),
       createTrayManager,
+      createShortcutManager,
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
       unregisterIpc: vi.fn(),
@@ -203,12 +252,14 @@ describe('AppLifecycle', () => {
     expect(electronApp.quit).toHaveBeenCalledTimes(1);
     expect(databaseManager.initialize).not.toHaveBeenCalled();
     expect(createTrayManager).not.toHaveBeenCalled();
+    expect(createShortcutManager).not.toHaveBeenCalled();
     expect(windowManager.createMainWindow).not.toHaveBeenCalled();
   });
 
-  it('focuses or creates the main window on second-instance and activate events', async () => {
+  it('does not re-register shortcuts on second-instance or activate events', async () => {
     const { electronApp, emitter } = createMockElectronApp({ lock: true });
     const windowManager = createMockWindowManager();
+    const shortcutManager = createMockShortcutManager(true);
 
     const lifecycle = new AppLifecycle({
       electronApp,
@@ -218,6 +269,7 @@ describe('AppLifecycle', () => {
       databaseManager: createMockDatabaseManager(),
       cleanupManager: new CleanupManager(),
       createTrayManager: () => createMockTrayManager(true),
+      createShortcutManager: () => shortcutManager,
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
       unregisterIpc: vi.fn(),
@@ -230,11 +282,17 @@ describe('AppLifecycle', () => {
     emitter.emit('activate');
 
     expect(windowManager.focusOrCreateMainWindow).toHaveBeenCalledTimes(2);
+    expect(shortcutManager.initialize).toHaveBeenCalledTimes(1);
   });
 
-  it('runs cleanup once in LIFO order on before-quit (window -> tray -> ipc -> database)', async () => {
+  it('runs cleanup once in LIFO order on before-quit (shortcuts -> window -> tray -> ipc -> database)', async () => {
     const { electronApp, emitter } = createMockElectronApp({ lock: true });
     const order: string[] = [];
+
+    const shortcutManager = createMockShortcutManager(true);
+    shortcutManager.dispose.mockImplementation(() => {
+      order.push('shortcuts');
+    });
 
     const windowManager = createMockWindowManager();
     windowManager.dispose.mockImplementation(() => {
@@ -263,6 +321,7 @@ describe('AppLifecycle', () => {
       databaseManager,
       cleanupManager: new CleanupManager(),
       createTrayManager: () => trayManager,
+      createShortcutManager: () => shortcutManager,
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
       unregisterIpc,
@@ -275,7 +334,8 @@ describe('AppLifecycle', () => {
     emitter.emit('before-quit');
     await flushPromises();
 
-    expect(order).toEqual(['window', 'tray', 'ipc', 'database']);
+    expect(order).toEqual(['shortcuts', 'window', 'tray', 'ipc', 'database']);
+    expect(shortcutManager.dispose).toHaveBeenCalledTimes(1);
     expect(windowManager.setIntentionalQuit).toHaveBeenCalledWith(true);
     expect(trayManager.dispose).toHaveBeenCalledTimes(1);
     expect(unregisterIpc).toHaveBeenCalledTimes(1);
@@ -295,6 +355,7 @@ describe('AppLifecycle', () => {
       databaseManager: createMockDatabaseManager(),
       cleanupManager: new CleanupManager(),
       createTrayManager: () => createMockTrayManager(true),
+      createShortcutManager: () => createMockShortcutManager(true),
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
       unregisterIpc: vi.fn(),
@@ -320,6 +381,7 @@ describe('AppLifecycle', () => {
       databaseManager: createMockDatabaseManager(),
       cleanupManager: new CleanupManager(),
       createTrayManager: () => createMockTrayManager(true),
+      createShortcutManager: () => createMockShortcutManager(true),
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
       unregisterIpc: vi.fn(),
@@ -349,6 +411,7 @@ describe('AppLifecycle', () => {
       databaseManager: createMockDatabaseManager(),
       cleanupManager,
       createTrayManager: () => createMockTrayManager(true),
+      createShortcutManager: () => createMockShortcutManager(true),
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
       unregisterIpc: vi.fn(),

@@ -9,6 +9,7 @@ export {
 } from './ipc.js';
 
 export {
+  DEFAULT_ACTIVATION_SHORTCUT,
   DEFAULT_APP_SETTINGS,
   type AppSettings,
   type InterfaceLanguage,
@@ -16,5 +17,12 @@ export {
   type ThemeMode,
   type UpdateAppSettingsRequest,
 } from './settings.js';
+
+export type {
+  ShortcutState,
+  ShortcutStatus,
+  UpdateShortcutRequest,
+  UpdateShortcutResult,
+} from './shortcuts.js';
 
 export type { AppRoute } from './ui.js';

@@ -4,12 +4,16 @@ export type ResolvedTheme = 'light' | 'dark';
 
 export type InterfaceLanguage = 'en' | 'hi';
 
+export const DEFAULT_ACTIVATION_SHORTCUT = 'CommandOrControl+Shift+Space';
+
 export interface AppSettings {
   readonly theme: ThemeMode;
   readonly launchAtStartup: boolean;
   readonly minimizeToTray: boolean;
   readonly startMinimized: boolean;
   readonly language: InterfaceLanguage;
+  readonly activationShortcutEnabled: boolean;
+  readonly activationShortcut: string;
   readonly updatedAt: string;
 }
 
@@ -19,6 +23,8 @@ export interface UpdateAppSettingsRequest {
   readonly minimizeToTray?: boolean | undefined;
   readonly startMinimized?: boolean | undefined;
   readonly language?: InterfaceLanguage | undefined;
+  readonly activationShortcutEnabled?: boolean | undefined;
+  readonly activationShortcut?: string | undefined;
 }
 
 export const DEFAULT_APP_SETTINGS: Omit<AppSettings, 'updatedAt'> = {
@@ -27,4 +33,6 @@ export const DEFAULT_APP_SETTINGS: Omit<AppSettings, 'updatedAt'> = {
   minimizeToTray: false,
   startMinimized: false,
   language: 'en',
+  activationShortcutEnabled: true,
+  activationShortcut: DEFAULT_ACTIVATION_SHORTCUT,
 } as const;

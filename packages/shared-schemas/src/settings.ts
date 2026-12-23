@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AcceleratorSchema, ShortcutStatusSchema } from './shortcuts.js';
 
 export const ThemeModeSchema = z.enum(['light', 'dark', 'system']);
 
@@ -10,6 +11,8 @@ export const AppSettingsSchema = z.object({
   minimizeToTray: z.boolean(),
   startMinimized: z.boolean(),
   language: InterfaceLanguageSchema,
+  activationShortcutEnabled: z.boolean(),
+  activationShortcut: AcceleratorSchema,
   updatedAt: z.string().min(1),
 });
 
@@ -20,6 +23,8 @@ export const UpdateAppSettingsRequestSchema = z
     minimizeToTray: z.boolean().optional(),
     startMinimized: z.boolean().optional(),
     language: InterfaceLanguageSchema.optional(),
+    activationShortcutEnabled: z.boolean().optional(),
+    activationShortcut: AcceleratorSchema.optional(),
   })
   .strict()
   .refine((data) => Object.keys(data).length > 0, {
@@ -32,4 +37,12 @@ export const SettingsKeySchema = z.enum([
   'minimizeToTray',
   'startMinimized',
   'language',
+  'activationShortcutEnabled',
+  'activationShortcut',
 ]);
+
+export const UpdateShortcutResultSchema = z.object({
+  ok: z.boolean(),
+  status: ShortcutStatusSchema,
+  settings: AppSettingsSchema,
+});

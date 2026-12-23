@@ -96,4 +96,21 @@ describe('SettingsRepository', () => {
 
     secondManager.close();
   });
+
+  it('returns default global shortcut settings and persists updates', () => {
+    const manager = new DatabaseManager({ config: { filePath: makeDbPath() } });
+    const repo = new SettingsRepository(manager.initialize());
+
+    expect(repo.get('activationShortcutEnabled')).toBe(true);
+    expect(repo.get('activationShortcut')).toBe('CommandOrControl+Shift+Space');
+
+    repo.update({
+      activationShortcutEnabled: false,
+      activationShortcut: 'CommandOrControl+Alt+V',
+    });
+    expect(repo.get('activationShortcutEnabled')).toBe(false);
+    expect(repo.get('activationShortcut')).toBe('CommandOrControl+Alt+V');
+
+    manager.close();
+  });
 });

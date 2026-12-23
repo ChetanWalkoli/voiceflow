@@ -37,6 +37,14 @@
 - `WindowManager`: close-to-tray vs. normal close, minimize-to-tray preference, explicit quit bypass, `startHidden` behavior on `ready-to-show`, and visibility change callbacks.
 - `AppLifecycle`: tray initialization order, LIFO cleanup (`window` → `tray` → `ipc` → `database`), `startMinimized` with tray success vs. failure fallback, `requestQuit()` intentional quit flag, and single-instance skipping tray creation.
 
+### Feature 4 (Global Keyboard Shortcuts)
+- Shared accelerator validation (`@voiceflow/shared-schemas`): accepts valid modifiers+keys, rejects empty/modifier-only/duplicate-modifier/unsupported strings, strict `UpdateShortcutRequestSchema`.
+- `ShortcutManager`: init/register, duplicate prevention, disabled startup, invalid rejection, runtime replacement, conflict rollback to previous shortcut, disable/re-enable/same-shortcut, thrown exception handling, and idempotent disposal.
+- Shortcuts IPC handlers: valid update persistence, reset to default, failed conflict does NOT persist invalid/unavailable shortcut, malformed/unauthorized payload rejection.
+- `SettingsRepository`: default shortcut settings and persistence updates (migration 2 seeds safely via `INSERT OR IGNORE`).
+- `AppLifecycle`: verifies LIFO cleanup (`shortcuts` → `window` → `tray` → `ipc` → `database`), startup conflict does not crash app, and `second-instance`/`activate` never re-register shortcuts.
+- Renderer Settings UI: displays current shortcut and status badge, enters capture mode and cancels cleanly, triggers reset default.
+
 > Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 
 ## 3. Acceptance Criteria Rules

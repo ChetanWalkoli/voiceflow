@@ -5,8 +5,10 @@ import {
   type AppRoute,
   type AppSettings,
   type AppStatus,
+  type ShortcutStatus,
   type ThemeMode,
   type UpdateAppSettingsRequest,
+  type UpdateShortcutRequest,
 } from '@voiceflow/shared-types';
 import { getVoiceflowApi } from '../lib/ipc-client';
 
@@ -38,6 +40,9 @@ interface AppState {
   isLoadingSettings: boolean;
   isSavingSettings: boolean;
   settingsError: string | null;
+  shortcutStatus: ShortcutStatus | null;
+  isUpdatingShortcut: boolean;
+  shortcutError: string | null;
   appInfo: AppInfo | null;
   appStatus: AppStatus | null;
   statusError: string | null;
@@ -48,6 +53,9 @@ interface AppState {
   loadSettings: () => Promise<void>;
   updateSettings: (partial: UpdateAppSettingsRequest) => Promise<void>;
   resetSettings: () => Promise<void>;
+  loadShortcutStatus: () => Promise<void>;
+  updateShortcut: (request: UpdateShortcutRequest) => Promise<boolean>;
+  resetShortcut: () => Promise<boolean>;
   loadSystemStatus: () => Promise<void>;
 }
 
@@ -59,6 +67,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   isLoadingSettings: false,
   isSavingSettings: false,
   settingsError: null,
+  shortcutStatus: null,
+  isUpdatingShortcut: false,
+  shortcutError: null,
   appInfo: null,
   appStatus: null,
   statusError: null,
@@ -128,6 +139,9 @@ export const useAppStore = create<AppState>((set, get) => ({
           minimizeToTray: partial.minimizeToTray ?? current.minimizeToTray,
           startMinimized: partial.startMinimized ?? current.startMinimized,
           language: partial.language ?? current.language,
+          activationShortcutEnabled:
+            partial.activationShortcutEnabled ?? current.activationShortcutEnabled,
+          activationShortcut: partial.activationShortcut ?? current.activationShortcut,
           updatedAt: current.updatedAt,
         },
         theme: nextTheme,
@@ -176,6 +190,73 @@ export const useAppStore = create<AppState>((set, get) => ({
       const message =
         error instanceof Error ? error.message : 'Failed to reset settings.';
       set({ isSavingSettings: false, settingsError: message });
+    }
+  },
+
+  loadShortcutStatus: async () => {
+    const api = getVoiceflowApi();
+    if (!api) {
+      set({ shortcutError: 'Shortcuts IPC bridge unavailable in this environment.' });
+      return;
+    }
+
+    try {
+      const shortcutStatus = await api.shortcuts.getStatus();
+      set({ shortcutStatus, shortcutError: null });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to load shortcut status.';
+      set({ shortcutError: message });
+    }
+  },
+
+  updateShortcut: async (request) => {
+    const api = getVoiceflowApi();
+    if (!api) {
+      set({ shortcutError: 'Shortcuts IPC bridge unavailable.' });
+      return false;
+    }
+
+    set({ isUpdatingShortcut: true, shortcutError: null });
+    try {
+      const result = await api.shortcuts.update(request);
+      set({
+        settings: result.settings,
+        shortcutStatus: result.status,
+        isUpdatingShortcut: false,
+        shortcutError: result.ok ? null : result.status.error,
+      });
+      return result.ok;
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to update global shortcut.';
+      set({ isUpdatingShortcut: false, shortcutError: message });
+      return false;
+    }
+  },
+
+  resetShortcut: async () => {
+    const api = getVoiceflowApi();
+    if (!api) {
+      set({ shortcutError: 'Shortcuts IPC bridge unavailable.' });
+      return false;
+    }
+
+    set({ isUpdatingShortcut: true, shortcutError: null });
+    try {
+      const result = await api.shortcuts.reset();
+      set({
+        settings: result.settings,
+        shortcutStatus: result.status,
+        isUpdatingShortcut: false,
+        shortcutError: result.ok ? null : result.status.error,
+      });
+      return result.ok;
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to reset global shortcut.';
+      set({ isUpdatingShortcut: false, shortcutError: message });
+      return false;
     }
   },
 

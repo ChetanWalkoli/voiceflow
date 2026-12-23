@@ -1,9 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  DEFAULT_ACTIVATION_SHORTCUT,
   DEFAULT_APP_SETTINGS,
   type AppSettings,
+  type ShortcutStatus,
   type UpdateAppSettingsRequest,
+  type UpdateShortcutRequest,
   type VoiceflowApi,
 } from '@voiceflow/shared-types';
 import { App } from '../../src/renderer/app/App';
@@ -13,6 +16,14 @@ function installMockBridge() {
   let persistedSettings: AppSettings = {
     ...DEFAULT_APP_SETTINGS,
     updatedAt: new Date().toISOString(),
+  };
+
+  let shortcutStatus: ShortcutStatus = {
+    enabled: true,
+    configuredAccelerator: DEFAULT_ACTIVATION_SHORTCUT,
+    activeAccelerator: DEFAULT_ACTIVATION_SHORTCUT,
+    state: 'active',
+    error: null,
   };
 
   const mockApi: VoiceflowApi = {
@@ -47,6 +58,11 @@ function installMockBridge() {
           minimizeToTray: partial.minimizeToTray ?? persistedSettings.minimizeToTray,
           startMinimized: partial.startMinimized ?? persistedSettings.startMinimized,
           language: partial.language ?? persistedSettings.language,
+          activationShortcutEnabled:
+            partial.activationShortcutEnabled ??
+            persistedSettings.activationShortcutEnabled,
+          activationShortcut:
+            partial.activationShortcut ?? persistedSettings.activationShortcut,
           updatedAt: new Date().toISOString(),
         };
         return { ...persistedSettings };
@@ -57,6 +73,45 @@ function installMockBridge() {
           updatedAt: new Date().toISOString(),
         };
         return { ...persistedSettings };
+      }),
+    },
+    shortcuts: {
+      getStatus: vi.fn(async () => ({ ...shortcutStatus })),
+      update: vi.fn(async (request: UpdateShortcutRequest) => {
+        const nextEnabled = request.enabled ?? shortcutStatus.enabled;
+        const nextAccel = request.accelerator ?? shortcutStatus.configuredAccelerator;
+        shortcutStatus = {
+          enabled: nextEnabled,
+          configuredAccelerator: nextAccel,
+          activeAccelerator: nextEnabled ? nextAccel : null,
+          state: nextEnabled ? 'active' : 'disabled',
+          error: null,
+        };
+        persistedSettings = {
+          ...persistedSettings,
+          activationShortcutEnabled: nextEnabled,
+          activationShortcut: nextAccel,
+          updatedAt: new Date().toISOString(),
+        };
+        return {
+          ok: true,
+          status: { ...shortcutStatus },
+          settings: { ...persistedSettings },
+        };
+      }),
+      reset: vi.fn(async () => {
+        shortcutStatus = {
+          enabled: true,
+          configuredAccelerator: DEFAULT_ACTIVATION_SHORTCUT,
+          activeAccelerator: DEFAULT_ACTIVATION_SHORTCUT,
+          state: 'active',
+          error: null,
+        };
+        return {
+          ok: true,
+          status: { ...shortcutStatus },
+          settings: { ...persistedSettings },
+        };
       }),
     },
   };
@@ -85,6 +140,9 @@ describe('Voiceflow AI Desktop Shell', () => {
       isLoadingSettings: false,
       isSavingSettings: false,
       settingsError: null,
+      shortcutStatus: null,
+      isUpdatingShortcut: false,
+      shortcutError: null,
       appInfo: null,
       appStatus: null,
       statusError: null,
@@ -106,9 +164,10 @@ describe('Voiceflow AI Desktop Shell', () => {
     expect(screen.getByText('win32 (x64)')).toBeInTheDocument();
     expect(screen.getByText('45.8.2')).toBeInTheDocument();
     expect(mockApi.settings.getAll).toHaveBeenCalledTimes(1);
+    expect(mockApi.shortcuts.getStatus).toHaveBeenCalledTimes(1);
   });
 
-  it('navigates to Settings, persists theme changes, and resets to defaults', async () => {
+  it('navigates to Settings, manages global shortcut, persists theme, and resets', async () => {
     render(<App />);
 
     await waitFor(() => {
@@ -121,11 +180,29 @@ describe('Voiceflow AI Desktop Shell', () => {
       expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
     });
 
+    expect(screen.getByText('Global Keyboard Shortcut')).toBeInTheDocument();
+    expect(screen.getByText('Ctrl + Shift + Space')).toBeInTheDocument();
+    expect(screen.getByText('Active')).toBeInTheDocument();
+
+    // Capture and cancel
+    fireEvent.click(screen.getByRole('button', { name: 'Change Shortcut' }));
+    expect(
+      screen.getByText(/Press your desired key combination now/i),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Theme persistence
     fireEvent.click(screen.getByRole('button', { name: 'Dark' }));
     await waitFor(() => {
       expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     });
     expect(mockApi.settings.update).toHaveBeenCalledWith({ theme: 'dark' });
+
+    // Restore default shortcut
+    fireEvent.click(screen.getByRole('button', { name: 'Restore Default' }));
+    await waitFor(() => {
+      expect(mockApi.shortcuts.reset).toHaveBeenCalledTimes(1);
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset to defaults' }));
     await waitFor(() => {

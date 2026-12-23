@@ -11,4 +11,13 @@ export {
   SettingsKeySchema,
   ThemeModeSchema,
   UpdateAppSettingsRequestSchema,
+  UpdateShortcutResultSchema,
 } from './settings.js';
+
+export {
+  AcceleratorSchema,
+  isValidElectronAccelerator,
+  ShortcutStateSchema,
+  ShortcutStatusSchema,
+  UpdateShortcutRequestSchema,
+} from './shortcuts.js';

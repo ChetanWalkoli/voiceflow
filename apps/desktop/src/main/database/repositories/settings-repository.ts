@@ -5,6 +5,7 @@ import {
   type UpdateAppSettingsRequest,
 } from '@voiceflow/shared-types';
 import {
+  AcceleratorSchema,
   AppSettingsSchema,
   InterfaceLanguageSchema,
   SettingsKeySchema,
@@ -37,9 +38,12 @@ function validateSettingValue<K extends SettingKey>(
       return ThemeModeSchema.parse(rawValue) as AppSettings[K];
     case 'language':
       return InterfaceLanguageSchema.parse(rawValue) as AppSettings[K];
+    case 'activationShortcut':
+      return AcceleratorSchema.parse(rawValue) as AppSettings[K];
     case 'launchAtStartup':
     case 'minimizeToTray':
     case 'startMinimized':
+    case 'activationShortcutEnabled':
       return assertBoolean(key, rawValue) as AppSettings[K];
   }
 }
@@ -71,6 +75,8 @@ export class SettingsRepository {
       minimizeToTray: boolean;
       startMinimized: boolean;
       language: AppSettings['language'];
+      activationShortcutEnabled: boolean;
+      activationShortcut: string;
     } = {
       ...DEFAULT_APP_SETTINGS,
     };

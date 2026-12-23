@@ -12,6 +12,8 @@ describe('@voiceflow/shared-schemas settings', () => {
       minimizeToTray: false,
       startMinimized: false,
       language: 'en',
+      activationShortcutEnabled: true,
+      activationShortcut: 'CommandOrControl+Shift+Space',
       updatedAt: new Date().toISOString(),
     });
     expect(result.success).toBe(true);

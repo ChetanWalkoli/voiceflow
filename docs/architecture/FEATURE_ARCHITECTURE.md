@@ -33,6 +33,7 @@ src/main/
 ├── app/                       # Lifecycle, WindowManager & CleanupManager
 ├── database/                  # SQLite DatabaseManager, migrations & repositories
 ├── tray/                      # System tray manager, menu builder & icon config
+├── shortcuts/                 # GlobalShortcut manager, config & types
 ├── ipc/                       # Allowlisted IPC handler registration
 ├── security/                  # CSP, navigation guards, origin validation
 ├── services/                  # Cross-cutting main-process services (logger)

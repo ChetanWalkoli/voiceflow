@@ -103,6 +103,24 @@ IPC channels follow a strict `<domain>:<action>` naming convention defined in `p
 5. Update `VoiceflowApi` type in `packages/shared-types/src/ipc.ts`.
 6. Add unit tests for schema validation and handler behavior.
 
-## 4. Native Integration Boundaries
+## 4. Global Keyboard Shortcuts (Feature 4)
+
+Global shortcut registration belongs strictly to Electron's main process under `src/main/shortcuts/`:
+
+- **`shortcut-types.ts`:** `GlobalShortcutLike`, `ShortcutConfig`, `ShortcutUpdateOutcome`, `ShortcutManagerOptions`.
+- **`shortcut-config.ts`:** Default accelerator (`CommandOrControl+Shift+Space` → `Ctrl+Shift+Space` on Windows) and user-facing conflict/validation messages.
+- **`shortcut-manager.ts` (`ShortcutManager`):** Registers/unregisters the single activation shortcut, prevents duplicates, handles `false`/thrown registration failures as `conflict`, rolls back to the previous working shortcut on failed runtime replacement, and disposes idempotently on shutdown.
+
+### Scope & Lifecycle
+- Pressing the shortcut calls `windowManager.focusOrCreateMainWindow()` (restores minimized, shows hidden, focuses existing window, never creates duplicates).
+- It does **not** start recording, open a widget, or access the microphone.
+- Startup order in `AppLifecycle`: `applyCsp` → `DatabaseManager` → `SettingsRepository` → `ShortcutManager` (construct) → `IPC` → `TrayManager` → `WindowManager.createMainWindow()` → `ShortcutManager.initialize(config)`.
+- Shutdown LIFO order: **`shortcuts` → `window-manager` → `tray` → `ipc-handlers` → `database`**.
+- IPC channels (main process authoritative, Zod-validated):
+  - `shortcuts:get-status`
+  - `shortcuts:update` (persists to SQLite **only** when registration succeeds or when disabling)
+  - `shortcuts:reset`
+
+## 5. Native Integration Boundaries
 
 All future Windows-specific APIs (global shortcuts, clipboard/keyboard insertion, tray, microphone access, `whisper.cpp` child process) must reside inside `apps/desktop/src/main/features/` behind TypeScript interfaces so they can be mocked in unit tests without coupling to Electron or Windows OS handles.

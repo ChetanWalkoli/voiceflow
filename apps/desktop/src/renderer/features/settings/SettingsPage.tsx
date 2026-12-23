@@ -1,7 +1,8 @@
-import type { InterfaceLanguage, ThemeMode } from '@voiceflow/shared-types';
 import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
 import { useAppStore } from '../../stores/use-app-store';
+import { GlobalShortcutSection } from './GlobalShortcutSection';
+import type { InterfaceLanguage, ThemeMode } from '@voiceflow/shared-types';
 
 const THEME_OPTIONS: readonly { readonly value: ThemeMode; readonly label: string }[] = [
   { value: 'light', label: 'Light' },
@@ -60,10 +61,12 @@ export function SettingsPage() {
         </div>
       </Card>
 
+      <GlobalShortcutSection />
+
       <Card title="General Preferences">
         <p className="card-body">
-          Preferences below are saved locally. OS-level startup and system tray behaviors
-          will be connected in future features.
+          Preferences below are saved locally. OS-level startup behavior will be connected
+          in a future feature.
         </p>
 
         <div className="settings-rows">
@@ -101,7 +104,7 @@ export function SettingsPage() {
           </label>
 
           <label className="settings-row">
-            <span>Minimize to tray (preference only)</span>
+            <span>Minimize to tray</span>
             <input
               type="checkbox"
               disabled={isBusy}
@@ -113,7 +116,7 @@ export function SettingsPage() {
           </label>
 
           <label className="settings-row">
-            <span>Start minimized (preference only)</span>
+            <span>Start minimized</span>
             <input
               type="checkbox"
               disabled={isBusy}
@@ -137,12 +140,12 @@ export function SettingsPage() {
         </div>
       </Card>
 
-      <Card title="Audio, Shortcuts & AI Providers">
+      <Card title="Audio & AI Providers">
         <Badge variant="neutral">Coming in Future Features</Badge>
         <p className="card-body" style={{ marginTop: 10 }}>
-          Microphone selection, global keyboard shortcuts, Deepgram cloud speech
-          recognition, offline whisper.cpp configuration, and Gemini writing preferences
-          will appear here as each feature is implemented.
+          Microphone selection, Deepgram cloud speech recognition, offline whisper.cpp
+          configuration, and Gemini writing preferences will appear here as each feature
+          is implemented.
         </p>
       </Card>
     </>

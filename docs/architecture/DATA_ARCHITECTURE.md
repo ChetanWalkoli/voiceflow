@@ -34,15 +34,18 @@ Engine: `SQLite` via `better-sqlite3` (`^13.2.0`) running exclusively in the Ele
     updated_at TEXT NOT NULL
   );
   ```
+- Migration 2 (`002-global-shortcut-settings.ts`): Uses `INSERT OR IGNORE` to seed `activationShortcutEnabled` (`true`) and `activationShortcut` (`"CommandOrControl+Shift+Space"`) for existing installations without overwriting user preferences.
 
 ### Settings Model & Repository
-- Typed contract in `@voiceflow/shared-types` (`AppSettings`, `DEFAULT_APP_SETTINGS`) and runtime Zod validation in `@voiceflow/shared-schemas` (`AppSettingsSchema`, `UpdateAppSettingsRequestSchema`).
+- Typed contract in `@voiceflow/shared-types` (`AppSettings`, `DEFAULT_APP_SETTINGS`) and runtime Zod validation in `@voiceflow/shared-schemas` (`AppSettingsSchema`, `UpdateAppSettingsRequestSchema`, `AcceleratorSchema`).
 - Initial keys:
   - `theme`: `'light' | 'dark' | 'system'` (default: `'system'`)
   - `language`: `'en' | 'hi'` (default: `'en'`)
   - `launchAtStartup`: `boolean` (default: `false`, preference only)
-  - `minimizeToTray`: `boolean` (default: `false`, preference only)
-  - `startMinimized`: `boolean` (default: `false`, preference only)
+  - `minimizeToTray`: `boolean` (default: `false`)
+  - `startMinimized`: `boolean` (default: `false`)
+  - `activationShortcutEnabled`: `boolean` (default: `true`)
+  - `activationShortcut`: `string` (default: `'CommandOrControl+Shift+Space'`)
   - `updatedAt`: ISO-8601 UTC timestamp
 - `SettingsRepository` (`src/main/database/repositories/settings-repository.ts`) provides `getAll()`, `get(key)`, `set(key, value)`, `update(partialSettings)`, and `resetToDefaults()` using parameterized SQL and transactional multi-key writes. Missing keys fall back to centralized defaults without overwriting existing rows.
 

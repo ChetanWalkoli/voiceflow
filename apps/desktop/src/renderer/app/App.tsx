@@ -12,10 +12,11 @@ export function App() {
   const isSavingSettings = useAppStore((state) => state.isSavingSettings);
   const loadSystemStatus = useAppStore((state) => state.loadSystemStatus);
   const loadSettings = useAppStore((state) => state.loadSettings);
+  const loadShortcutStatus = useAppStore((state) => state.loadShortcutStatus);
 
   useEffect(() => {
-    void Promise.all([loadSystemStatus(), loadSettings()]);
-  }, [loadSystemStatus, loadSettings]);
+    void Promise.all([loadSystemStatus(), loadSettings(), loadShortcutStatus()]);
+  }, [loadSystemStatus, loadSettings, loadShortcutStatus]);
 
   const meta = getRouteMeta(route);
 

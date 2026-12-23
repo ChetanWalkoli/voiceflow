@@ -1,4 +1,5 @@
 import { app, session, type Session } from 'electron';
+import { DEFAULT_ACTIVATION_SHORTCUT } from '@voiceflow/shared-types';
 import { DatabaseManager } from '../database/database-manager.js';
 import { SettingsRepository } from '../database/repositories/settings-repository.js';
 import {
@@ -8,6 +9,7 @@ import {
 } from '../ipc/register-handlers.js';
 import { applyContentSecurityPolicy } from '../security/web-security.js';
 import { logger } from '../services/logger.js';
+import { ShortcutManager } from '../shortcuts/shortcut-manager.js';
 import { TrayManager } from '../tray/tray-manager.js';
 import { CleanupManager } from './cleanup-manager.js';
 import { WindowManager } from './window-manager.js';
@@ -28,7 +30,10 @@ export interface TrayManagerLike {
 }
 
 export interface SettingsReaderLike {
-  get: <K extends 'minimizeToTray' | 'startMinimized'>(key: K) => boolean;
+  get: {
+    (key: 'minimizeToTray' | 'startMinimized' | 'activationShortcutEnabled'): boolean;
+    (key: 'activationShortcut'): string;
+  };
 }
 
 export interface AppLifecycleDeps {
@@ -45,6 +50,9 @@ export interface AppLifecycleDeps {
     readonly onHide: () => void;
     readonly onQuit: () => void;
   }) => TrayManagerLike;
+  readonly createShortcutManager: (options: {
+    readonly onActivate: () => void;
+  }) => ShortcutManager;
   readonly applyCsp: (targetSession: Session, isDev: boolean) => void;
   readonly registerIpc: (options?: RegisterIpcOptions) => void;
   readonly unregisterIpc: () => void;
@@ -59,6 +67,7 @@ function createDefaultDeps(): AppLifecycleDeps {
     cleanupManager: new CleanupManager(),
     databaseManager: new DatabaseManager(),
     createTrayManager: (options) => new TrayManager(options),
+    createShortcutManager: (options) => new ShortcutManager(options),
     applyCsp: applyContentSecurityPolicy,
     registerIpc: registerIpcHandlers,
     unregisterIpc: unregisterIpcHandlers,
@@ -67,8 +76,8 @@ function createDefaultDeps(): AppLifecycleDeps {
 
 /**
  * Orchestrates Electron application startup, single-instance locking, database
- * initialization, system tray lifecycle, window activation, explicit quit, and
- * deterministic LIFO shutdown cleanup.
+ * initialization, system tray lifecycle, global shortcuts, window activation,
+ * explicit quit, and deterministic LIFO shutdown cleanup.
  */
 export class AppLifecycle {
   private readonly deps: AppLifecycleDeps;
@@ -132,7 +141,13 @@ export class AppLifecycle {
     const settingsRepository = new SettingsRepository(db);
     this.settingsReader = settingsRepository;
 
-    this.deps.registerIpc({ settingsRepository });
+    const shortcutManager = this.deps.createShortcutManager({
+      onActivate: () => {
+        this.deps.windowManager.focusOrCreateMainWindow();
+      },
+    });
+
+    this.deps.registerIpc({ settingsRepository, shortcutManager });
     this.deps.cleanupManager.register('ipc-handlers', () => {
       this.deps.unregisterIpc();
     });
@@ -172,10 +187,26 @@ export class AppLifecycle {
       },
     });
 
-    const startHidden = trayReady && this.readPreference('startMinimized');
+    const startHidden = trayReady && this.readBooleanPreference('startMinimized');
     this.deps.windowManager.createMainWindow({ startHidden });
     this.deps.cleanupManager.register('window-manager', () => {
       this.deps.windowManager.dispose();
+    });
+
+    const shortcutEnabled = this.readBooleanPreference('activationShortcutEnabled', true);
+    const shortcutAccelerator = this.readShortcutPreference();
+    const shortcutOutcome = shortcutManager.initialize({
+      enabled: shortcutEnabled,
+      accelerator: shortcutAccelerator,
+    });
+    if (!shortcutOutcome.ok) {
+      logger.warn(
+        { status: shortcutOutcome.status },
+        'Global shortcut could not be registered on startup; app remains accessible via window and tray',
+      );
+    }
+    this.deps.cleanupManager.register('shortcuts', () => {
+      shortcutManager.dispose();
     });
   }
 
@@ -183,19 +214,38 @@ export class AppLifecycle {
     if (!this.trayManager?.isInitialized()) {
       return false;
     }
-    return this.readPreference('minimizeToTray');
+    return this.readBooleanPreference('minimizeToTray');
   }
 
-  private readPreference(key: 'minimizeToTray' | 'startMinimized'): boolean {
+  private readBooleanPreference(
+    key: 'minimizeToTray' | 'startMinimized' | 'activationShortcutEnabled',
+    fallback = false,
+  ): boolean {
     if (!this.settingsReader) {
-      return false;
+      return fallback;
     }
 
     try {
       return this.settingsReader.get(key);
     } catch (error) {
-      logger.warn({ err: error, key }, 'Failed reading preference; defaulting to false');
-      return false;
+      logger.warn({ err: error, key }, 'Failed reading preference; using fallback');
+      return fallback;
+    }
+  }
+
+  private readShortcutPreference(): string {
+    if (!this.settingsReader) {
+      return DEFAULT_ACTIVATION_SHORTCUT;
+    }
+
+    try {
+      return this.settingsReader.get('activationShortcut');
+    } catch (error) {
+      logger.warn(
+        { err: error },
+        'Failed reading activationShortcut preference; using default',
+      );
+      return DEFAULT_ACTIVATION_SHORTCUT;
     }
   }
 
