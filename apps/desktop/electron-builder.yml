@@ -1,0 +1,14 @@
+appId: com.voiceflow.ai.desktop
+productName: Voiceflow AI
+directories:
+  output: release
+files:
+  - out/**/*
+  - package.json
+win:
+  target:
+    - nsis
+  artifactName: '${productName}-${version}-setup.${ext}'
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

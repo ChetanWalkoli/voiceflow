@@ -1,0 +1,17 @@
+# Voiceflow AI — Development Roadmap
+
+Features are delivered strictly one phase at a time, with independent verification and approval before moving to the next phase.
+
+| Phase | Name | Scope | Status |
+| --- | --- | --- | --- |
+| **Phase 0** | **Project Initialization & Architecture Foundation** | pnpm monorepo, Electron + React + Vite + TypeScript strict setup, secure main/preload/renderer isolation, typed IPC foundation, minimal app shell, linting, formatting, Vitest, documentation, ADRs | **Completed (Pending Approval)** |
+| Phase 1 | Local Database & Settings | SQLite (`better-sqlite3`), migration runner, repository layer, persistent settings IPC & UI | Pending |
+| Phase 2 | Microphone & Audio Management | Device enumeration, permission handling, audio capture pipeline, live level meter | Pending |
+| Phase 3 | Global Shortcuts, System Tray & Floating Widget | Configurable global hotkeys, Windows tray icon, always-on-top recording widget | Pending |
+| Phase 4 | Cloud Speech Recognition & Text Insertion | Deepgram integration (streaming/batch), safe active-window text insertion on Windows | Pending |
+| Phase 5 | Transcription History & Personal Dictionary | Searchable history, copy/delete/export, custom vocabulary & replacement rules | Pending |
+| Phase 6 | Offline Speech Recognition | `whisper.cpp` local binary integration, model management, automatic offline fallback | Pending |
+| Phase 7 | Backend API & Gemini AI Writing Intelligence | Node.js/TypeScript backend (`apps/api`), Google Gemini grammar/rewrite, English/Hindi/Hinglish tuning | Pending |
+| Phase 8 | Selected-Text Intelligence & AI Conversations | Capture/transform selected text in other apps, persistent AI conversation workspace | Pending |
+| Phase 9 | Permission-Controlled Desktop Automation | LangGraph.js workflows, tiered approval dialogs, local audit log, kill switch | Pending |
+| Phase 10 | Packaging, Auto-Update & Release Hardening | `electron-builder` Windows installer, code signing readiness, crash reporting, E2E suite | Pending |
