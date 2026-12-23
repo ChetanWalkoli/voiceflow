@@ -20,13 +20,16 @@ Run from the repository root:
 | Command | Purpose |
 | --- | --- |
 | `pnpm install` | Install all workspace dependencies |
-| `pnpm dev` | Launch Electron desktop app in development mode with HMR |
-| `pnpm build` | Build shared packages and Electron desktop app |
-| `pnpm typecheck` | Run strict TypeScript type checking across all workspaces |
+| `pnpm build:packages` | Build shared workspace packages (`@voiceflow/shared-types`, `@voiceflow/shared-schemas`) |
+| `pnpm dev` | Build shared packages and launch Electron desktop app in dev mode |
+| `pnpm build` | Build shared packages, config, and Electron desktop app |
+| `pnpm typecheck` | Build shared packages, then run strict TypeScript checking across all workspaces |
 | `pnpm lint` | Run ESLint across the monorepo |
 | `pnpm format` | Format files with Prettier |
 | `pnpm format:check` | Check formatting without modifying files |
-| `pnpm test` | Run Vitest test suites |
+| `pnpm test` | Build shared packages, then run Vitest test suites |
+
+> **Workspace package resolution:** `@voiceflow/shared-types` and `@voiceflow/shared-schemas` export compiled artifacts from `./dist/`. Their `dist/` folders are gitignored, so root scripts (`build`, `typecheck`, `test`, `dev`) and `@voiceflow/desktop`'s `pretypecheck` build them automatically before typechecking or running the desktop app.
 
 ## 3. Code Style & TypeScript Standards
 

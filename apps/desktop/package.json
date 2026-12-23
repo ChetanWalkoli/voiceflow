@@ -10,6 +10,7 @@
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "package:dir": "electron-vite build && electron-builder --dir",
+    "pretypecheck": "pnpm --filter @voiceflow/shared-types build && pnpm --filter @voiceflow/shared-schemas build",
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test": "vitest run"
   },

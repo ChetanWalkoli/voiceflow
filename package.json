@@ -10,14 +10,15 @@
     "pnpm": ">=9.0.0"
   },
   "scripts": {
-    "dev": "pnpm --filter @voiceflow/desktop dev",
-    "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck",
+    "build:packages": "pnpm --filter @voiceflow/shared-types build && pnpm --filter @voiceflow/shared-schemas build",
+    "dev": "pnpm build:packages && pnpm --filter @voiceflow/desktop dev",
+    "build": "pnpm build:packages && pnpm --filter @voiceflow/config build && pnpm --filter @voiceflow/desktop build",
+    "typecheck": "pnpm build:packages && pnpm -r typecheck",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "pnpm -r test",
+    "test": "pnpm build:packages && pnpm -r test",
     "env:check": "node scripts/check-env.mjs"
   },
   "devDependencies": {
