@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import type Database from 'better-sqlite3';
 import type { Session } from 'electron';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -7,6 +8,7 @@ import {
 } from '../../src/main/app/app-lifecycle.js';
 import { CleanupManager } from '../../src/main/app/cleanup-manager.js';
 import type { WindowManager } from '../../src/main/app/window-manager.js';
+import type { DatabaseManager } from '../../src/main/database/database-manager.js';
 
 function createMockElectronApp(options: {
   lock?: boolean;
@@ -38,12 +40,21 @@ function createMockWindowManager() {
   return manager as unknown as WindowManager & typeof manager;
 }
 
+function createMockDatabaseManager() {
+  const manager = {
+    initialize: vi.fn(() => ({}) as Database.Database),
+    close: vi.fn(),
+  };
+  return manager as unknown as DatabaseManager & typeof manager;
+}
+
 const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('AppLifecycle', () => {
-  it('initializes CSP, IPC, and main window when single-instance lock is acquired', async () => {
+  it('initializes CSP, database, IPC, and main window when single-instance lock is acquired', async () => {
     const { electronApp } = createMockElectronApp({ lock: true });
     const windowManager = createMockWindowManager();
+    const databaseManager = createMockDatabaseManager();
     const cleanupManager = new CleanupManager();
     const applyCsp = vi.fn();
     const registerIpc = vi.fn();
@@ -54,6 +65,7 @@ describe('AppLifecycle', () => {
       getDefaultSession: () => ({}) as Session,
       platform: 'win32',
       windowManager,
+      databaseManager,
       cleanupManager,
       applyCsp,
       registerIpc,
@@ -65,6 +77,7 @@ describe('AppLifecycle', () => {
 
     expect(started).toBe(true);
     expect(applyCsp).toHaveBeenCalledTimes(1);
+    expect(databaseManager.initialize).toHaveBeenCalledTimes(1);
     expect(registerIpc).toHaveBeenCalledTimes(1);
     expect(windowManager.createMainWindow).toHaveBeenCalledTimes(1);
     expect(electronApp.quit).not.toHaveBeenCalled();
@@ -73,6 +86,7 @@ describe('AppLifecycle', () => {
   it('quits immediately when another instance holds the single-instance lock', async () => {
     const { electronApp } = createMockElectronApp({ lock: false });
     const windowManager = createMockWindowManager();
+    const databaseManager = createMockDatabaseManager();
     const registerIpc = vi.fn();
 
     const lifecycle = new AppLifecycle({
@@ -80,6 +94,7 @@ describe('AppLifecycle', () => {
       getDefaultSession: () => ({}) as Session,
       platform: 'win32',
       windowManager,
+      databaseManager,
       cleanupManager: new CleanupManager(),
       applyCsp: vi.fn(),
       registerIpc,
@@ -91,6 +106,7 @@ describe('AppLifecycle', () => {
 
     expect(started).toBe(false);
     expect(electronApp.quit).toHaveBeenCalledTimes(1);
+    expect(databaseManager.initialize).not.toHaveBeenCalled();
     expect(registerIpc).not.toHaveBeenCalled();
     expect(windowManager.createMainWindow).not.toHaveBeenCalled();
   });
@@ -104,6 +120,7 @@ describe('AppLifecycle', () => {
       getDefaultSession: () => ({}) as Session,
       platform: 'win32',
       windowManager,
+      databaseManager: createMockDatabaseManager(),
       cleanupManager: new CleanupManager(),
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
@@ -119,16 +136,30 @@ describe('AppLifecycle', () => {
     expect(windowManager.focusOrCreateMainWindow).toHaveBeenCalledTimes(2);
   });
 
-  it('runs cleanup once on before-quit even if emitted multiple times', async () => {
+  it('runs cleanup once in LIFO order on before-quit (window -> ipc -> database)', async () => {
     const { electronApp, emitter } = createMockElectronApp({ lock: true });
+    const order: string[] = [];
+
     const windowManager = createMockWindowManager();
-    const unregisterIpc = vi.fn();
+    windowManager.dispose.mockImplementation(() => {
+      order.push('window');
+    });
+
+    const databaseManager = createMockDatabaseManager();
+    databaseManager.close.mockImplementation(() => {
+      order.push('database');
+    });
+
+    const unregisterIpc = vi.fn(() => {
+      order.push('ipc');
+    });
 
     const lifecycle = new AppLifecycle({
       electronApp,
       getDefaultSession: () => ({}) as Session,
       platform: 'win32',
       windowManager,
+      databaseManager,
       cleanupManager: new CleanupManager(),
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
@@ -142,8 +173,10 @@ describe('AppLifecycle', () => {
     emitter.emit('before-quit');
     await flushPromises();
 
+    expect(order).toEqual(['window', 'ipc', 'database']);
     expect(unregisterIpc).toHaveBeenCalledTimes(1);
     expect(windowManager.dispose).toHaveBeenCalledTimes(1);
+    expect(databaseManager.close).toHaveBeenCalledTimes(1);
   });
 
   it('quits on window-all-closed on Windows', async () => {
@@ -154,6 +187,7 @@ describe('AppLifecycle', () => {
       getDefaultSession: () => ({}) as Session,
       platform: 'win32',
       windowManager: createMockWindowManager(),
+      databaseManager: createMockDatabaseManager(),
       cleanupManager: new CleanupManager(),
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
@@ -181,6 +215,7 @@ describe('AppLifecycle', () => {
       getDefaultSession: () => ({}) as Session,
       platform: 'win32',
       windowManager: createMockWindowManager(),
+      databaseManager: createMockDatabaseManager(),
       cleanupManager,
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),

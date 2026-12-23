@@ -7,7 +7,7 @@ export default defineConfig({
     build: {
       outDir: 'out/main',
       rollupOptions: {
-        external: ['pino'],
+        external: ['pino', 'better-sqlite3'],
       },
     },
   },

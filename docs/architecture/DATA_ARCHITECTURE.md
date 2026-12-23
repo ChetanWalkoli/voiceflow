@@ -4,24 +4,51 @@
 
 Voiceflow AI treats the user's Windows desktop machine as the **primary source of truth** for core application data. The application must remain fast and usable even when offline or before a cloud account exists.
 
-## 2. Local Database — SQLite (Planned: Phase 1)
+## 2. Local Database — SQLite (Implemented: Feature 2)
 
-Engine: `SQLite` via `better-sqlite3` running exclusively in the Electron **main process**.
+Engine: `SQLite` via `better-sqlite3` (`^13.2.0`) running exclusively in the Electron **main process**.
 
-> Note: `better-sqlite3` is intentionally not installed in Phase 0 to avoid unnecessary native rebuild overhead before database implementation begins.
+### Native Module Compatibility (Windows / Electron)
+- `better-sqlite3@13.2.0` uses **Node-API (`node-addon-api`)** and ships a universal `win32-x64.node` prebuild inside its npm tarball.
+- It loads cleanly in both system Node.js (`v26.12.0`, ABI `147`) and Electron (`45.8.2`, Node `24.24.0`, ABI `150`) with **no Visual Studio C++ Build Tools, Python, or `@electron/rebuild` required**.
+- `better-sqlite3` is set to `false` under `allowBuilds` in `pnpm-workspace.yaml` so pnpm uses the shipped prebuild instead of running `node-gyp rebuild`.
+- `electron.vite.config.ts` marks `better-sqlite3` as `external` in the main bundle so Electron loads the native addon at runtime.
 
-Planned responsibilities:
-- **Settings** — Theme, language preferences, selected microphone, shortcut bindings, STT provider preference.
-- **Transcriptions / History** — Timestamp, source language, raw transcript, AI-refined transcript, provider used, duration, target app metadata (optional).
-- **Personal Dictionary** — Custom terms, spellings, replacements, casing rules, and domain vocabulary.
-- **Writing Preferences** — Tone presets, formatting rules, English/Hindi/Hinglish preferences.
-- **AI Conversations (Phase 8+)** — Threads, messages, references to source transcripts.
-- **Automation Audit Log (Phase 9+)** — Action type, approval status, execution result, timestamp.
-- **Schema Migrations** — Versioned forward migrations executed safely on app startup.
+### Database Location & Lifecycle
+- Stored at `<userData>/data/voiceflow.db` via `app.getPath('userData')` (never inside the repository or working directory).
+- Parent directory is created automatically if missing.
+- Single managed connection owned by `DatabaseManager` (`src/main/database/database-manager.ts`), configured with `journal_mode = WAL`, `foreign_keys = ON`, and `busy_timeout = 5000`.
+- Registered with `CleanupManager` only after successful initialization; closed cleanly during shutdown in LIFO order (`window-manager` → `ipc-handlers` → `database`).
+- Initialization/corruption errors fail safely and never silently delete or overwrite the database file.
+
+### Schema & Versioned Migrations
+- Managed by `MigrationRunner` (`src/main/database/migration-runner.ts`) using `schema_migrations (version INTEGER PRIMARY KEY, name TEXT, applied_at TEXT)`.
+- Migrations run deterministically in ascending version order, each inside a SQLite transaction.
+- Already-applied versions are never re-run.
+- Future unsupported schema versions (`currentVersion > supportedVersion`) throw `UnsupportedSchemaVersionError` without modifying the database.
+- Initial migration (`001-initial-settings.ts`):
+  ```sql
+  CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  ```
+
+### Settings Model & Repository
+- Typed contract in `@voiceflow/shared-types` (`AppSettings`, `DEFAULT_APP_SETTINGS`) and runtime Zod validation in `@voiceflow/shared-schemas` (`AppSettingsSchema`, `UpdateAppSettingsRequestSchema`).
+- Initial keys:
+  - `theme`: `'light' | 'dark' | 'system'` (default: `'system'`)
+  - `language`: `'en' | 'hi'` (default: `'en'`)
+  - `launchAtStartup`: `boolean` (default: `false`, preference only)
+  - `minimizeToTray`: `boolean` (default: `false`, preference only)
+  - `startMinimized`: `boolean` (default: `false`, preference only)
+  - `updatedAt`: ISO-8601 UTC timestamp
+- `SettingsRepository` (`src/main/database/repositories/settings-repository.ts`) provides `getAll()`, `get(key)`, `set(key, value)`, `update(partialSettings)`, and `resetToDefaults()` using parameterized SQL and transactional multi-key writes. Missing keys fall back to centralized defaults without overwriting existing rows.
 
 Renderer access pattern:
 - Renderer never touches SQLite directly.
-- All reads/writes cross typed IPC channels validated with Zod.
+- All reads/writes cross typed IPC channels (`settings:get-all`, `settings:update`, `settings:reset`) validated with Zod on both preload and main boundaries.
 
 ## 3. Cloud Database — MongoDB (Planned: Future Sync Phase)
 

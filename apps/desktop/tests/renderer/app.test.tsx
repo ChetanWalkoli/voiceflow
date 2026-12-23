@@ -1,10 +1,20 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { VoiceflowApi } from '@voiceflow/shared-types';
+import {
+  DEFAULT_APP_SETTINGS,
+  type AppSettings,
+  type UpdateAppSettingsRequest,
+  type VoiceflowApi,
+} from '@voiceflow/shared-types';
 import { App } from '../../src/renderer/app/App';
 import { useAppStore } from '../../src/renderer/stores/use-app-store';
 
-function installMockBridge(): void {
+function installMockBridge() {
+  let persistedSettings: AppSettings = {
+    ...DEFAULT_APP_SETTINGS,
+    updatedAt: new Date().toISOString(),
+  };
+
   const mockApi: VoiceflowApi = {
     app: {
       getInfo: vi.fn().mockResolvedValue({
@@ -14,7 +24,7 @@ function installMockBridge(): void {
         arch: 'x64',
         electronVersion: '45.8.2',
         chromeVersion: '134.0.0',
-        nodeVersion: '22.0.0',
+        nodeVersion: '24.24.0',
       }),
       getStatus: vi.fn().mockResolvedValue({
         ready: true,
@@ -28,6 +38,27 @@ function installMockBridge(): void {
         timestamp: new Date().toISOString(),
       }),
     },
+    settings: {
+      getAll: vi.fn(async () => ({ ...persistedSettings })),
+      update: vi.fn(async (partial: UpdateAppSettingsRequest) => {
+        persistedSettings = {
+          theme: partial.theme ?? persistedSettings.theme,
+          launchAtStartup: partial.launchAtStartup ?? persistedSettings.launchAtStartup,
+          minimizeToTray: partial.minimizeToTray ?? persistedSettings.minimizeToTray,
+          startMinimized: partial.startMinimized ?? persistedSettings.startMinimized,
+          language: partial.language ?? persistedSettings.language,
+          updatedAt: new Date().toISOString(),
+        };
+        return { ...persistedSettings };
+      }),
+      reset: vi.fn(async () => {
+        persistedSettings = {
+          ...DEFAULT_APP_SETTINGS,
+          updatedAt: new Date().toISOString(),
+        };
+        return { ...persistedSettings };
+      }),
+    },
   };
 
   Object.defineProperty(window, 'voiceflow', {
@@ -35,19 +66,31 @@ function installMockBridge(): void {
     configurable: true,
     writable: true,
   });
+
+  return mockApi;
 }
 
 describe('Voiceflow AI Desktop Shell', () => {
+  let mockApi: VoiceflowApi;
+
   beforeEach(() => {
     useAppStore.setState({
       route: 'dashboard',
-      theme: 'light',
+      theme: DEFAULT_APP_SETTINGS.theme,
+      settings: {
+        ...DEFAULT_APP_SETTINGS,
+        updatedAt: new Date(0).toISOString(),
+      },
+      settingsLoaded: false,
+      isLoadingSettings: false,
+      isSavingSettings: false,
+      settingsError: null,
       appInfo: null,
       appStatus: null,
       statusError: null,
       isLoadingStatus: false,
     });
-    installMockBridge();
+    mockApi = installMockBridge();
   });
 
   it('renders branding, sidebar navigation, and loads application status via IPC', async () => {
@@ -62,10 +105,15 @@ describe('Voiceflow AI Desktop Shell', () => {
 
     expect(screen.getByText('win32 (x64)')).toBeInTheDocument();
     expect(screen.getByText('45.8.2')).toBeInTheDocument();
+    expect(mockApi.settings.getAll).toHaveBeenCalledTimes(1);
   });
 
-  it('navigates to Settings and toggles light/dark theme', async () => {
+  it('navigates to Settings, persists theme changes, and resets to defaults', async () => {
     render(<App />);
+
+    await waitFor(() => {
+      expect(mockApi.settings.getAll).toHaveBeenCalledTimes(1);
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
 
@@ -74,9 +122,14 @@ describe('Voiceflow AI Desktop Shell', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Dark' }));
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    await waitFor(() => {
+      expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    });
+    expect(mockApi.settings.update).toHaveBeenCalledWith({ theme: 'dark' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Light' }));
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to defaults' }));
+    await waitFor(() => {
+      expect(mockApi.settings.reset).toHaveBeenCalledTimes(1);
+    });
   });
 });

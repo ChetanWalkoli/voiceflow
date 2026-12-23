@@ -8,4 +8,13 @@ export {
   type VoiceflowApi,
 } from './ipc.js';
 
-export type { AppRoute, ThemeMode } from './ui.js';
+export {
+  DEFAULT_APP_SETTINGS,
+  type AppSettings,
+  type InterfaceLanguage,
+  type ResolvedTheme,
+  type ThemeMode,
+  type UpdateAppSettingsRequest,
+} from './settings.js';
+
+export type { AppRoute } from './ui.js';

@@ -1,5 +1,11 @@
 import { app, session, type Session } from 'electron';
-import { registerIpcHandlers, unregisterIpcHandlers } from '../ipc/register-handlers.js';
+import { DatabaseManager } from '../database/database-manager.js';
+import { SettingsRepository } from '../database/repositories/settings-repository.js';
+import {
+  registerIpcHandlers,
+  unregisterIpcHandlers,
+  type RegisterIpcOptions,
+} from '../ipc/register-handlers.js';
 import { applyContentSecurityPolicy } from '../security/web-security.js';
 import { logger } from '../services/logger.js';
 import { CleanupManager } from './cleanup-manager.js';
@@ -19,8 +25,9 @@ export interface AppLifecycleDeps {
   readonly platform: NodeJS.Platform;
   readonly windowManager: WindowManager;
   readonly cleanupManager: CleanupManager;
+  readonly databaseManager: DatabaseManager;
   readonly applyCsp: (targetSession: Session, isDev: boolean) => void;
-  readonly registerIpc: () => void;
+  readonly registerIpc: (options?: RegisterIpcOptions) => void;
   readonly unregisterIpc: () => void;
 }
 
@@ -31,6 +38,7 @@ function createDefaultDeps(): AppLifecycleDeps {
     platform: process.platform,
     windowManager: new WindowManager(),
     cleanupManager: new CleanupManager(),
+    databaseManager: new DatabaseManager(),
     applyCsp: applyContentSecurityPolicy,
     registerIpc: registerIpcHandlers,
     unregisterIpc: unregisterIpcHandlers,
@@ -38,8 +46,9 @@ function createDefaultDeps(): AppLifecycleDeps {
 }
 
 /**
- * Orchestrates Electron application startup, single-instance locking, window
- * activation, initialization error handling, and deterministic shutdown.
+ * Orchestrates Electron application startup, single-instance locking, database
+ * initialization, window activation, initialization error handling, and
+ * deterministic LIFO shutdown cleanup.
  */
 export class AppLifecycle {
   private readonly deps: AppLifecycleDeps;
@@ -87,7 +96,13 @@ export class AppLifecycle {
     const isDev = !this.deps.electronApp.isPackaged;
     this.deps.applyCsp(this.deps.getDefaultSession(), isDev);
 
-    this.deps.registerIpc();
+    const db = this.deps.databaseManager.initialize();
+    this.deps.cleanupManager.register('database', () => {
+      this.deps.databaseManager.close();
+    });
+
+    const settingsRepository = new SettingsRepository(db);
+    this.deps.registerIpc({ settingsRepository });
     this.deps.cleanupManager.register('ipc-handlers', () => {
       this.deps.unregisterIpc();
     });

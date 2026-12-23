@@ -23,7 +23,16 @@
 - `WindowManager`: single main-window creation, duplicate window prevention, restore/show/focus on existing window, close/reference clearing, minimize/maximize/restore/dispose operations, and `focusOrCreateMainWindow`.
 - `AppLifecycle`: single-instance lock acquired vs. rejected, initialization order (CSP, IPC, main window), `second-instance` and `activate` events, idempotent `before-quit` cleanup, `window-all-closed` Windows quit behavior, and initialization error recovery.
 
-> Note: Unit tests mock Electron APIs and cannot fully prove OS-level behavior (e.g., Windows taskbar focus stealing prevention or real second-instance OS IPC). See Section 4 for manual verification steps.
+### Feature 2 (SQLite Database & Persistent Settings)
+- Shared settings schemas (`@voiceflow/shared-schemas`): complete settings validation, partial update validation, rejection of empty/invalid/unknown keys.
+- `DatabaseManager`: directory creation, single-connection reuse, close lifecycle, safe failure without deleting corrupt databases.
+- `MigrationRunner`: deterministic ascending execution, no re-application, transactional rollback on failure, rejection of unsupported future schema versions.
+- `SettingsRepository`: defaults on empty DB, individual/multi-key updates preserving unrelated values, reset to defaults, rejection of invalid values, persistence across close and reinitialization.
+- Settings IPC handlers: `getAll`, `update`, `reset`, and Zod rejection of invalid/arbitrary payloads.
+- `AppLifecycle`: verifies LIFO cleanup order (`window` → `ipc` → `database`) and no DB initialization when single-instance lock fails.
+- Renderer shell: hydrates settings on startup, persists theme changes, and resets to defaults via typed IPC.
+
+> Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 
 ## 3. Acceptance Criteria Rules
 

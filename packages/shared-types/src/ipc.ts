@@ -1,7 +1,12 @@
+import type { AppSettings, UpdateAppSettingsRequest } from './settings.js';
+
 export const IPC_CHANNELS = {
   APP_GET_INFO: 'app:get-info',
   APP_GET_STATUS: 'app:get-status',
   APP_PING: 'app:ping',
+  SETTINGS_GET_ALL: 'settings:get-all',
+  SETTINGS_UPDATE: 'settings:update',
+  SETTINGS_RESET: 'settings:reset',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -38,5 +43,10 @@ export interface VoiceflowApi {
     getInfo: () => Promise<AppInfo>;
     getStatus: () => Promise<AppStatus>;
     ping: (request: PingRequest) => Promise<PingResponse>;
+  };
+  readonly settings: {
+    getAll: () => Promise<AppSettings>;
+    update: (request: UpdateAppSettingsRequest) => Promise<AppSettings>;
+    reset: () => Promise<AppSettings>;
   };
 }

@@ -9,11 +9,13 @@ export function App() {
   const route = useAppStore((state) => state.route);
   const toggleTheme = useAppStore((state) => state.toggleTheme);
   const theme = useAppStore((state) => state.theme);
+  const isSavingSettings = useAppStore((state) => state.isSavingSettings);
   const loadSystemStatus = useAppStore((state) => state.loadSystemStatus);
+  const loadSettings = useAppStore((state) => state.loadSettings);
 
   useEffect(() => {
-    void loadSystemStatus();
-  }, [loadSystemStatus]);
+    void Promise.all([loadSystemStatus(), loadSettings()]);
+  }, [loadSystemStatus, loadSettings]);
 
   const meta = getRouteMeta(route);
 
@@ -26,10 +28,11 @@ export function App() {
           <button
             type="button"
             className="button-secondary"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+            disabled={isSavingSettings}
+            onClick={() => void toggleTheme()}
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
           >
-            {theme === 'light' ? 'Dark mode' : 'Light mode'}
+            {theme === 'dark' ? 'Light mode' : 'Dark mode'}
           </button>
         }
       >

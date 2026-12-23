@@ -17,6 +17,7 @@
     "@voiceflow/config": "workspace:*",
     "@voiceflow/shared-schemas": "workspace:*",
     "@voiceflow/shared-types": "workspace:*",
+    "better-sqlite3": "^13.2.0",
     "pino": "^10.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -26,6 +27,7 @@
   "devDependencies": {
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

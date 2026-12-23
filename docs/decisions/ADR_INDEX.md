@@ -7,7 +7,7 @@
 | [ADR-003](#adr-003-feature-based-architecture) | Feature-based architecture | Accepted |
 | [ADR-004](#adr-004-secure-mainpreloadrenderer-separation) | Secure main/preload/renderer separation | Accepted |
 | [ADR-005](#adr-005-desktop-first-hybrid-application) | Desktop-first hybrid application | Accepted |
-| [ADR-006](#adr-006-sqlite-as-local-source-of-truth) | SQLite as local source of truth | Accepted (Not yet implemented) |
+| [ADR-006](#adr-006-sqlite-as-local-source-of-truth) | SQLite as local source of truth | Accepted (Implemented in Feature 2) |
 | [ADR-007](#adr-007-deepgram-as-initial-cloud-stt-provider) | Deepgram as initial cloud STT provider | Accepted (Not yet implemented) |
 | [ADR-008](#adr-008-whispercpp-as-offline-stt-engine) | whisper.cpp as offline STT engine | Accepted (Not yet implemented) |
 | [ADR-009](#adr-009-gemini-for-language-intelligence-through-backend) | Gemini for language intelligence through backend | Accepted (Not yet implemented) |

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Current Phase | Feature 1 — Electron Application Lifecycle & Window Management |
+| Current Phase | Feature 2 — SQLite Database & Persistent Settings |
 | Status | Completed (Pending Approval & Git Commit/Push Permission) |
 | Last Verified Date | 2026-12-23 |
 | Node.js Version | v26.12.0 |

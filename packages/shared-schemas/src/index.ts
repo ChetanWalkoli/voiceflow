@@ -4,3 +4,11 @@ export {
   PingRequestSchema,
   PingResponseSchema,
 } from './ipc.js';
+
+export {
+  AppSettingsSchema,
+  InterfaceLanguageSchema,
+  SettingsKeySchema,
+  ThemeModeSchema,
+  UpdateAppSettingsRequestSchema,
+} from './settings.js';

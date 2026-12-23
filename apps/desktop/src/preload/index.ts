@@ -2,13 +2,16 @@ import { contextBridge, ipcRenderer } from 'electron';
 import {
   IPC_CHANNELS,
   type PingRequest,
+  type UpdateAppSettingsRequest,
   type VoiceflowApi,
 } from '@voiceflow/shared-types';
 import {
   AppInfoSchema,
+  AppSettingsSchema,
   AppStatusSchema,
   PingRequestSchema,
   PingResponseSchema,
+  UpdateAppSettingsRequestSchema,
 } from '@voiceflow/shared-schemas';
 
 const voiceflowApi: VoiceflowApi = {
@@ -28,6 +31,24 @@ const voiceflowApi: VoiceflowApi = {
         validatedRequest,
       );
       return PingResponseSchema.parse(result);
+    },
+  },
+  settings: {
+    getAll: async () => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_GET_ALL);
+      return AppSettingsSchema.parse(result);
+    },
+    update: async (request: UpdateAppSettingsRequest) => {
+      const validatedRequest = UpdateAppSettingsRequestSchema.parse(request);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.SETTINGS_UPDATE,
+        validatedRequest,
+      );
+      return AppSettingsSchema.parse(result);
+    },
+    reset: async () => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_RESET);
+      return AppSettingsSchema.parse(result);
     },
   },
 };

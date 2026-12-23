@@ -63,13 +63,16 @@ Future:
 
 IPC channels follow a strict `<domain>:<action>` naming convention defined in `packages/shared-types/src/ipc.ts`.
 
-### Phase 0 Channels
+### Current IPC Channels
 
 | Channel | Direction | Request Schema | Response Schema | Purpose |
 | --- | --- | --- | --- | --- |
 | `app:get-info` | renderer -> main | none | `AppInfoSchema` | App name, version, platform, runtime versions |
 | `app:get-status` | renderer -> main | none | `AppStatusSchema` | Current phase, ready state, active mode |
 | `app:ping` | renderer -> main | `PingRequestSchema` | `PingResponseSchema` | IPC health check for diagnostics & testing |
+| `settings:get-all` | renderer -> main | none | `AppSettingsSchema` | Load persisted settings with defaults |
+| `settings:update` | renderer -> main | `UpdateAppSettingsRequestSchema` | `AppSettingsSchema` | Transactional partial settings update |
+| `settings:reset` | renderer -> main | none | `AppSettingsSchema` | Reset all settings to centralized defaults |
 
 ### Adding a New IPC Channel
 
