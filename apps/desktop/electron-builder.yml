@@ -5,6 +5,9 @@ directories:
 files:
   - out/**/*
   - package.json
+extraResources:
+  - from: resources/tray-icon.png
+    to: tray-icon.png
 win:
   target:
     - nsis

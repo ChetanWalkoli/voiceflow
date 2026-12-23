@@ -27,6 +27,10 @@ export function buildMainWindowOptions(
   };
 }
 
+export interface CreateMainWindowOptions {
+  readonly startHidden?: boolean;
+}
+
 export interface WindowManagerDeps {
   readonly createBrowserWindow: (
     options: BrowserWindowConstructorOptions,
@@ -34,6 +38,12 @@ export interface WindowManagerDeps {
   readonly getPreloadPath: () => string;
   readonly getRendererFilePath: () => string;
   readonly getDevServerUrl: () => string | undefined;
+}
+
+export interface WindowManagerCallbacks {
+  readonly shouldHideOnClose?: () => boolean;
+  readonly shouldHideOnMinimize?: () => boolean;
+  readonly onVisibilityChange?: (isVisible: boolean) => void;
 }
 
 const defaultDeps: WindowManagerDeps = {
@@ -44,26 +54,45 @@ const defaultDeps: WindowManagerDeps = {
 };
 
 /**
- * Centralizes creation, focus, state transitions, load-failure handling, and
- * teardown for the primary desktop window. Prevents duplicate main windows.
+ * Centralizes creation, focus, visibility, close-to-tray interception, load-failure
+ * handling, and teardown for the primary desktop window. Prevents duplicate windows.
  */
 export class WindowManager {
   private mainWindow: BrowserWindow | null = null;
+  private intentionalQuit = false;
+  private callbacks: WindowManagerCallbacks = {};
   private readonly deps: WindowManagerDeps;
 
   constructor(deps: Partial<WindowManagerDeps> = {}) {
     this.deps = { ...defaultDeps, ...deps };
   }
 
+  setCallbacks(callbacks: WindowManagerCallbacks): void {
+    this.callbacks = callbacks;
+  }
+
+  setIntentionalQuit(value: boolean): void {
+    this.intentionalQuit = value;
+  }
+
+  isIntentionalQuit(): boolean {
+    return this.intentionalQuit;
+  }
+
   hasMainWindow(): boolean {
     return this.mainWindow !== null && !this.mainWindow.isDestroyed();
+  }
+
+  isMainWindowVisible(): boolean {
+    const window = this.getMainWindow();
+    return window !== null && window.isVisible();
   }
 
   getMainWindow(): BrowserWindow | null {
     return this.hasMainWindow() ? this.mainWindow : null;
   }
 
-  createMainWindow(): BrowserWindow {
+  createMainWindow(options: CreateMainWindowOptions = {}): BrowserWindow {
     if (this.hasMainWindow() && this.mainWindow) {
       logger.debug('Main window already exists; focusing existing instance');
       this.revealAndFocus(this.mainWindow);
@@ -78,9 +107,48 @@ export class WindowManager {
     attachNavigationGuards(window, devServerUrl ? new URL(devServerUrl).origin : null);
 
     window.once('ready-to-show', () => {
-      if (!window.isDestroyed()) {
-        window.show();
-        logger.info('Main window ready and displayed');
+      if (window.isDestroyed()) {
+        return;
+      }
+
+      if (options.startHidden) {
+        logger.info('Main window ready (started hidden in tray)');
+        this.callbacks.onVisibilityChange?.(false);
+        return;
+      }
+
+      window.show();
+      logger.info('Main window ready and displayed');
+    });
+
+    window.on('show', () => {
+      this.callbacks.onVisibilityChange?.(true);
+    });
+
+    window.on('hide', () => {
+      this.callbacks.onVisibilityChange?.(false);
+    });
+
+    window.on('minimize', () => {
+      if (
+        !this.intentionalQuit &&
+        !window.isDestroyed() &&
+        this.callbacks.shouldHideOnMinimize?.()
+      ) {
+        window.hide();
+        logger.info('Main window minimized to tray');
+      }
+    });
+
+    window.on('close', (event) => {
+      if (
+        !this.intentionalQuit &&
+        !window.isDestroyed() &&
+        this.callbacks.shouldHideOnClose?.()
+      ) {
+        event.preventDefault();
+        window.hide();
+        logger.info('Main window hidden to tray on close');
       }
     });
 
@@ -109,12 +177,21 @@ export class WindowManager {
       if (this.mainWindow === window) {
         this.mainWindow = null;
       }
+      this.callbacks.onVisibilityChange?.(false);
       logger.info('Main window closed');
     });
 
     this.loadRenderer(window, devServerUrl);
     logger.info('Main window created');
     return window;
+  }
+
+  hideMainWindow(): void {
+    const window = this.getMainWindow();
+    if (window && window.isVisible()) {
+      window.hide();
+      logger.info('Main window hidden');
+    }
   }
 
   focusOrCreateMainWindow(): BrowserWindow {

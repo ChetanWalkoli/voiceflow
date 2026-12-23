@@ -56,8 +56,28 @@ Secure defaults preserved on every main window:
 
 Future:
 - Floating always-on-top recording widget window managed by `WindowManager`.
-- System tray integration for quick toggle and minimize-to-tray behavior.
-- Persistent window bounds (deferred until SQLite is introduced).
+- Persistent window bounds (deferred until a future feature).
+
+## 3. System Tray Integration (Feature 3)
+
+Tray behavior lives entirely inside Electron's main process under `src/main/tray/` (no new IPC channels are required):
+
+- **`tray-config.ts`:** Tooltip (`Voiceflow AI`) and icon path resolution for development (`apps/desktop/resources/tray-icon.png`) and packaged builds (`extraResources` → `process.resourcesPath/tray-icon.png`).
+- **`tray-menu.ts`:** Builds the context menu reflecting live window visibility:
+  - `Open Voiceflow AI`
+  - `Hide Voiceflow AI` (when visible) / `Show Voiceflow AI` (when hidden)
+  - Separator
+  - `Quit Voiceflow AI`
+- **`tray-manager.ts` (`TrayManager`):** Owns the Electron `Tray` instance, tooltip, left-click restore/focus, context menu updates, graceful initialization failure handling, and idempotent disposal.
+
+### Lifecycle & Preferences
+- Tray initializes in `AppLifecycle` after `DatabaseManager` and IPC setup, **before** creating the main window so `startMinimized` works safely.
+- If tray initialization fails, `close-to-tray` and `startMinimized` are disabled for that session so the user is never locked out of an invisible window.
+- **`minimizeToTray`:** Read dynamically on window close/minimize so runtime Settings changes apply immediately. When `true` and tray is active, close/minimize hides the window instead of exiting.
+- **`startMinimized`:** When `true` and tray is active, the main window initializes without calling `show()` on `ready-to-show`.
+- **`launchAtStartup`:** Stored preference only — OS login registration is not implemented.
+- **Explicit quit:** `AppLifecycle.requestQuit()` and `before-quit` set `windowManager.setIntentionalQuit(true)`, bypassing close-to-tray and executing LIFO cleanup (`window-manager` → `tray` → `ipc-handlers` → `database`).
+- **Windows overflow note:** Windows may place newly registered tray icons in the notification-area overflow flyout; this is normal OS behavior and not an error.
 
 ## 3. IPC Architecture
 

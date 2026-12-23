@@ -6,7 +6,8 @@ Features are delivered strictly one phase at a time, with independent verificati
 | --- | --- | --- | --- |
 | **Phase 0** | **Project Initialization & Architecture Foundation** | pnpm monorepo, Electron + React + Vite + TypeScript strict setup, secure main/preload/renderer isolation, typed IPC foundation, minimal app shell, linting, formatting, Vitest, documentation, ADRs | **Completed** |
 | **Feature 1** | **Electron Application Lifecycle & Window Management** | `AppLifecycle`, `WindowManager`, `CleanupManager`, single-instance lock, duplicate window prevention, activation, renderer load failure logging, idempotent shutdown cleanup | **Completed** |
-| **Feature 2** | **SQLite Database & Persistent Settings** | `better-sqlite3` (N-API prebuild), `DatabaseManager`, versioned `MigrationRunner`, `SettingsRepository`, typed settings IPC/preload, Zustand hydration & persistence | **Completed (Pending Approval)** |
+| **Feature 2** | **SQLite Database & Persistent Settings** | `better-sqlite3` (N-API prebuild), `DatabaseManager`, versioned `MigrationRunner`, `SettingsRepository`, typed settings IPC/preload, Zustand hydration & persistence | **Completed** |
+| **Feature 3** | **System Tray Integration** | `TrayManager`, `tray-menu.ts`, `tray-config.ts`, brand PNG tray icon (`extraResources`), `minimizeToTray`, `startMinimized`, explicit quit bypass, LIFO tray cleanup | **Completed (Pending Approval)** |
 | Phase 1 | Local Database & Settings | SQLite (`better-sqlite3`), migration runner, repository layer, persistent settings IPC & UI | Pending |
 | Phase 2 | Microphone & Audio Management | Device enumeration, permission handling, audio capture pipeline, live level meter | Pending |
 | Phase 3 | Global Shortcuts, System Tray & Floating Widget | Configurable global hotkeys, Windows tray icon, always-on-top recording widget | Pending |

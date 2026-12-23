@@ -30,12 +30,14 @@ src/renderer/
 
 ```text
 src/main/
-├── app/                       # Lifecycle & BrowserWindow management
+├── app/                       # Lifecycle, WindowManager & CleanupManager
+├── database/                  # SQLite DatabaseManager, migrations & repositories
+├── tray/                      # System tray manager, menu builder & icon config
 ├── ipc/                       # Allowlisted IPC handler registration
 ├── security/                  # CSP, navigation guards, origin validation
 ├── services/                  # Cross-cutting main-process services (logger)
 └── index.ts                   # Entry point
-(future: features/{shortcuts,audio,transcription,insertion,history,settings}/, database/, utils/)
+(future: features/{shortcuts,audio,transcription,insertion,history}/, utils/)
 ```
 
 > Empty folders for unimplemented features are intentionally not created in Phase 0.

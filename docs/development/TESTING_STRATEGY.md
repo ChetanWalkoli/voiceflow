@@ -32,6 +32,11 @@
 - `AppLifecycle`: verifies LIFO cleanup order (`window` → `ipc` → `database`) and no DB initialization when single-instance lock fails.
 - Renderer shell: hydrates settings on startup, persists theme changes, and resets to defaults via typed IPC.
 
+### Feature 3 (System Tray Integration)
+- `TrayManager`: initialization, tooltip, left-click restore, visibility-aware `Hide`/`Show` menu switching, `Open`/`Hide`/`Quit` callbacks, duplicate initialization guard, empty-icon/creation error handling, and disposal.
+- `WindowManager`: close-to-tray vs. normal close, minimize-to-tray preference, explicit quit bypass, `startHidden` behavior on `ready-to-show`, and visibility change callbacks.
+- `AppLifecycle`: tray initialization order, LIFO cleanup (`window` → `tray` → `ipc` → `database`), `startMinimized` with tray success vs. failure fallback, `requestQuit()` intentional quit flag, and single-instance skipping tray creation.
+
 > Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 
 ## 3. Acceptance Criteria Rules

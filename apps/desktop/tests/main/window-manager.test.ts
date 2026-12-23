@@ -32,6 +32,11 @@ function createMockBrowserWindow(initial: Partial<MockWindowState> = {}) {
     isMaximized: vi.fn(() => state.maximized),
     show: vi.fn(() => {
       state.visible = true;
+      emitter.emit('show');
+    }),
+    hide: vi.fn(() => {
+      state.visible = false;
+      emitter.emit('hide');
     }),
     restore: vi.fn(() => {
       state.minimized = false;
@@ -39,6 +44,7 @@ function createMockBrowserWindow(initial: Partial<MockWindowState> = {}) {
     focus: vi.fn(),
     minimize: vi.fn(() => {
       state.minimized = true;
+      emitter.emit('minimize');
     }),
     maximize: vi.fn(() => {
       state.maximized = true;
@@ -47,8 +53,17 @@ function createMockBrowserWindow(initial: Partial<MockWindowState> = {}) {
       state.maximized = false;
     }),
     close: vi.fn(() => {
-      state.destroyed = true;
-      emitter.emit('closed');
+      let prevented = false;
+      const event = {
+        preventDefault: () => {
+          prevented = true;
+        },
+      };
+      emitter.emit('close', event);
+      if (!prevented) {
+        state.destroyed = true;
+        emitter.emit('closed');
+      }
     }),
     destroy: vi.fn(() => {
       state.destroyed = true;
@@ -61,6 +76,7 @@ function createMockBrowserWindow(initial: Partial<MockWindowState> = {}) {
   return {
     window: mockWindow as unknown as BrowserWindow,
     mocks: mockWindow,
+    emitter,
     state,
   };
 }
@@ -123,7 +139,78 @@ describe('WindowManager', () => {
     expect(manager.getMainWindow()).toBeNull();
   });
 
-  it('supports minimize, maximize/restore, and dispose state operations', () => {
+  it('hides to tray on close when minimizeToTray is enabled and bypasses on intentional quit', () => {
+    const created = createMockBrowserWindow({ visible: true });
+    let hideOnClose = true;
+    const onVisibilityChange = vi.fn();
+
+    const manager = new WindowManager({
+      createBrowserWindow: () => created.window,
+      getPreloadPath: () => '/preload/index.cjs',
+      getRendererFilePath: () => '/renderer/index.html',
+      getDevServerUrl: () => undefined,
+    });
+
+    manager.setCallbacks({
+      shouldHideOnClose: () => hideOnClose,
+      onVisibilityChange,
+    });
+
+    manager.createMainWindow();
+    manager.closeMainWindow();
+
+    expect(created.mocks.hide).toHaveBeenCalledTimes(1);
+    expect(manager.hasMainWindow()).toBe(true);
+    expect(manager.isMainWindowVisible()).toBe(false);
+    expect(onVisibilityChange).toHaveBeenCalledWith(false);
+
+    // Explicit quit bypasses close-to-tray
+    manager.setIntentionalQuit(true);
+    manager.closeMainWindow();
+    expect(manager.hasMainWindow()).toBe(false);
+
+    hideOnClose = false;
+  });
+
+  it('hides to tray on minimize only when preference is enabled', () => {
+    const created = createMockBrowserWindow({ visible: true });
+    let hideOnMinimize = false;
+
+    const manager = new WindowManager({
+      createBrowserWindow: () => created.window,
+      getPreloadPath: () => '/preload/index.cjs',
+      getRendererFilePath: () => '/renderer/index.html',
+      getDevServerUrl: () => undefined,
+    });
+
+    manager.setCallbacks({ shouldHideOnMinimize: () => hideOnMinimize });
+    manager.createMainWindow();
+
+    manager.minimizeMainWindow();
+    expect(created.mocks.hide).not.toHaveBeenCalled();
+
+    hideOnMinimize = true;
+    manager.minimizeMainWindow();
+    expect(created.mocks.hide).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the window hidden on ready-to-show when startHidden is true', () => {
+    const created = createMockBrowserWindow({ visible: false });
+    const manager = new WindowManager({
+      createBrowserWindow: () => created.window,
+      getPreloadPath: () => '/preload/index.cjs',
+      getRendererFilePath: () => '/renderer/index.html',
+      getDevServerUrl: () => undefined,
+    });
+
+    manager.createMainWindow({ startHidden: true });
+    created.emitter.emit('ready-to-show');
+
+    expect(created.mocks.show).not.toHaveBeenCalled();
+    expect(manager.isMainWindowVisible()).toBe(false);
+  });
+
+  it('supports maximize/restore and dispose state operations', () => {
     const created = createMockBrowserWindow();
     const manager = new WindowManager({
       createBrowserWindow: () => created.window,
@@ -133,9 +220,6 @@ describe('WindowManager', () => {
     });
 
     manager.createMainWindow();
-    manager.minimizeMainWindow();
-    expect(created.mocks.minimize).toHaveBeenCalledTimes(1);
-
     manager.maximizeOrRestoreMainWindow();
     expect(created.mocks.maximize).toHaveBeenCalledTimes(1);
 
