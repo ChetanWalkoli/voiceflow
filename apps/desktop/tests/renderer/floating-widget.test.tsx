@@ -64,11 +64,12 @@ describe('FloatingWidget UI', () => {
     render(<FloatingWidget />);
 
     await waitFor(() => {
-      expect(screen.getByText('Ready when you are')).toBeInTheDocument();
+      expect(screen.getByText('Ready to capture')).toBeInTheDocument();
     });
 
     expect(screen.getByText('Voiceflow AI')).toBeInTheDocument();
     expect(screen.getByText('Ctrl + Shift + Space')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start Mic' })).toBeInTheDocument();
     expect(screen.queryByText(/recording/i)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide floating widget' }));

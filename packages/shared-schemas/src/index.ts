@@ -6,6 +6,12 @@ export {
 } from './ipc.js';
 
 export {
+  AudioCaptureStateSchema,
+  MicrophoneIdSchema,
+  MicrophonePermissionStateSchema,
+} from './audio.js';
+
+export {
   FloatingWidgetStateSchema,
   FloatingWidgetStatusSchema,
   WidgetCoordinateSchema,

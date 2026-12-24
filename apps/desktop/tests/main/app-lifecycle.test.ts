@@ -118,6 +118,12 @@ function createMockWidgetManager(showOk = true) {
   return manager as unknown as FloatingWidgetManager & typeof manager;
 }
 
+const createMockSession = (): Session =>
+  ({
+    setPermissionCheckHandler: vi.fn(),
+    setPermissionRequestHandler: vi.fn(),
+  }) as unknown as Session;
+
 const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('AppLifecycle', () => {
@@ -133,7 +139,7 @@ describe('AppLifecycle', () => {
 
     const lifecycle = new AppLifecycle({
       electronApp,
-      getDefaultSession: () => ({}) as Session,
+      getDefaultSession: () => createMockSession(),
       platform: 'win32',
       windowManager,
       databaseManager,
@@ -165,7 +171,7 @@ describe('AppLifecycle', () => {
 
     const lifecycle = new AppLifecycle({
       electronApp,
-      getDefaultSession: () => ({}) as Session,
+      getDefaultSession: () => createMockSession(),
       platform: 'win32',
       windowManager: createMockWindowManager(),
       databaseManager: createMockDatabaseManager(),
@@ -194,7 +200,7 @@ describe('AppLifecycle', () => {
 
     const lifecycle = new AppLifecycle({
       electronApp,
-      getDefaultSession: () => ({}) as Session,
+      getDefaultSession: () => createMockSession(),
       platform: 'win32',
       windowManager,
       databaseManager: createMockDatabaseManager(db),
@@ -223,7 +229,7 @@ describe('AppLifecycle', () => {
 
     const lifecycle = new AppLifecycle({
       electronApp,
-      getDefaultSession: () => ({}) as Session,
+      getDefaultSession: () => createMockSession(),
       platform: 'win32',
       windowManager,
       databaseManager: createMockDatabaseManager(db),
@@ -252,7 +258,7 @@ describe('AppLifecycle', () => {
 
     const lifecycle = new AppLifecycle({
       electronApp,
-      getDefaultSession: () => ({}) as Session,
+      getDefaultSession: () => createMockSession(),
       platform: 'win32',
       windowManager,
       databaseManager,
@@ -283,7 +289,7 @@ describe('AppLifecycle', () => {
 
     const lifecycle = new AppLifecycle({
       electronApp,
-      getDefaultSession: () => ({}) as Session,
+      getDefaultSession: () => createMockSession(),
       platform: 'win32',
       windowManager,
       databaseManager: createMockDatabaseManager(),
@@ -341,7 +347,7 @@ describe('AppLifecycle', () => {
 
     const lifecycle = new AppLifecycle({
       electronApp,
-      getDefaultSession: () => ({}) as Session,
+      getDefaultSession: () => createMockSession(),
       platform: 'win32',
       windowManager,
       databaseManager,
@@ -383,7 +389,7 @@ describe('AppLifecycle', () => {
 
     const lifecycle = new AppLifecycle({
       electronApp,
-      getDefaultSession: () => ({}) as Session,
+      getDefaultSession: () => createMockSession(),
       platform: 'win32',
       windowManager,
       databaseManager: createMockDatabaseManager(),
@@ -410,7 +416,7 @@ describe('AppLifecycle', () => {
 
     const lifecycle = new AppLifecycle({
       electronApp,
-      getDefaultSession: () => ({}) as Session,
+      getDefaultSession: () => createMockSession(),
       platform: 'win32',
       windowManager: createMockWindowManager(),
       databaseManager: createMockDatabaseManager(),
@@ -441,7 +447,7 @@ describe('AppLifecycle', () => {
 
     const lifecycle = new AppLifecycle({
       electronApp,
-      getDefaultSession: () => ({}) as Session,
+      getDefaultSession: () => createMockSession(),
       platform: 'win32',
       windowManager: createMockWindowManager(),
       databaseManager: createMockDatabaseManager(),

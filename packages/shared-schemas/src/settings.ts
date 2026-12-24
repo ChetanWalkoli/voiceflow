@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MicrophoneIdSchema } from './audio.js';
 import { WidgetCoordinateSchema } from './floating-widget.js';
 import { AcceleratorSchema, ShortcutStatusSchema } from './shortcuts.js';
 
@@ -16,6 +17,7 @@ export const AppSettingsSchema = z.object({
   activationShortcut: AcceleratorSchema,
   widgetPositionX: WidgetCoordinateSchema.nullable(),
   widgetPositionY: WidgetCoordinateSchema.nullable(),
+  selectedMicrophoneId: MicrophoneIdSchema,
   updatedAt: z.string().min(1),
 });
 
@@ -30,6 +32,7 @@ export const UpdateAppSettingsRequestSchema = z
     activationShortcut: AcceleratorSchema.optional(),
     widgetPositionX: WidgetCoordinateSchema.nullable().optional(),
     widgetPositionY: WidgetCoordinateSchema.nullable().optional(),
+    selectedMicrophoneId: MicrophoneIdSchema.optional(),
   })
   .strict()
   .refine((data) => Object.keys(data).length > 0, {
@@ -46,6 +49,7 @@ export const SettingsKeySchema = z.enum([
   'activationShortcut',
   'widgetPositionX',
   'widgetPositionY',
+  'selectedMicrophoneId',
 ]);
 
 export const UpdateShortcutResultSchema = z.object({

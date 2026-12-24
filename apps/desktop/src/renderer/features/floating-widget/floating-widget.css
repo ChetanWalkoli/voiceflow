@@ -151,3 +151,41 @@
 .widget-open-link:hover {
   background: var(--color-accent-soft);
 }
+
+.widget-capture-button {
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  -webkit-app-region: no-drag;
+  transition: opacity var(--transition-fast);
+}
+
+.widget-capture-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.widget-capture-button--active {
+  background: #c9372c;
+  border-color: #c9372c;
+}
+
+.widget-level-track {
+  height: 6px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--color-surface-subtle);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.widget-level-fill {
+  height: 100%;
+  background: var(--color-accent);
+  border-radius: 999px;
+  transition: width 60ms linear;
+}

@@ -36,9 +36,10 @@ Engine: `SQLite` via `better-sqlite3` (`^13.2.0`) running exclusively in the Ele
   ```
 - Migration 2 (`002-global-shortcut-settings.ts`): Uses `INSERT OR IGNORE` to seed `activationShortcutEnabled` (`true`) and `activationShortcut` (`"CommandOrControl+Shift+Space"`) for existing installations without overwriting user preferences.
 - Migration 3 (`003-floating-widget-position.ts`): Uses `INSERT OR IGNORE` to seed nullable `widgetPositionX` (`null`) and `widgetPositionY` (`null`) coordinates for debounced floating widget position persistence.
+- Migration 4 (`004-microphone-settings.ts`): Uses `INSERT OR IGNORE` to seed nullable `selectedMicrophoneId` (`null` = system default microphone).
 
 ### Settings Model & Repository
-- Typed contract in `@voiceflow/shared-types` (`AppSettings`, `DEFAULT_APP_SETTINGS`) and runtime Zod validation in `@voiceflow/shared-schemas` (`AppSettingsSchema`, `UpdateAppSettingsRequestSchema`, `AcceleratorSchema`).
+- Typed contract in `@voiceflow/shared-types` (`AppSettings`, `DEFAULT_APP_SETTINGS`) and runtime Zod validation in `@voiceflow/shared-schemas` (`AppSettingsSchema`, `UpdateAppSettingsRequestSchema`, `AcceleratorSchema`, `MicrophoneIdSchema`).
 - Initial keys:
   - `theme`: `'light' | 'dark' | 'system'` (default: `'system'`)
   - `language`: `'en' | 'hi'` (default: `'en'`)
@@ -49,6 +50,7 @@ Engine: `SQLite` via `better-sqlite3` (`^13.2.0`) running exclusively in the Ele
   - `activationShortcut`: `string` (default: `'CommandOrControl+Shift+Space'`)
   - `widgetPositionX`: `number | null` (default: `null`)
   - `widgetPositionY`: `number | null` (default: `null`)
+  - `selectedMicrophoneId`: `string | null` (default: `null`)
   - `updatedAt`: ISO-8601 UTC timestamp
 - `SettingsRepository` (`src/main/database/repositories/settings-repository.ts`) provides `getAll()`, `get(key)`, `set(key, value)`, `update(partialSettings)`, and `resetToDefaults()` using parameterized SQL and transactional multi-key writes. Missing keys fall back to centralized defaults without overwriting existing rows.
 

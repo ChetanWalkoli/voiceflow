@@ -9,6 +9,13 @@ export {
 } from './ipc.js';
 
 export type {
+  AudioCaptureState,
+  AudioChunk,
+  AudioInputDevice,
+  MicrophonePermissionState,
+} from './audio.js';
+
+export type {
   FloatingWidgetState,
   FloatingWidgetStatus,
   WidgetPosition,

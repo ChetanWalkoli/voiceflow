@@ -150,6 +150,10 @@ export const useAppStore = create<AppState>((set, get) => ({
             partial.widgetPositionY !== undefined
               ? partial.widgetPositionY
               : current.widgetPositionY,
+          selectedMicrophoneId:
+            partial.selectedMicrophoneId !== undefined
+              ? partial.selectedMicrophoneId
+              : current.selectedMicrophoneId,
           updatedAt: current.updatedAt,
         },
         theme: nextTheme,

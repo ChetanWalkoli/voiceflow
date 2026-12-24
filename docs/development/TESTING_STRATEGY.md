@@ -51,6 +51,11 @@
 - `AppLifecycle`: LIFO cleanup (`shortcuts` → `floating-widget` → `window` → `tray` → `ipc` → `database`), global shortcut routed to widget.
 - Renderer `FloatingWidget`: ready state, shortcut hint, hide/open-main actions, live theme sync via `onThemeChanged`, no recording/microphone UI.
 
+### Feature 6 (Microphone & Audio Engine)
+- Media permission policy (`media-permissions.test.ts`): trusted `file://`/dev origins vs untrusted denial; audio-only `media` allowed; video/geolocation/notifications denied.
+- Audio format (`audio-format.test.ts`): `48kHz` → `16kHz` mono downsampling, Float32 → Int16 PCM clamping, normalized RMS level computation.
+- `AudioEngine` (`audio-engine.test.ts`): permission grant (probe tracks stopped), denied permission mapping, `audioinput` enumeration, live capture chunk/level emission, resource cleanup on stop.
+
 > Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 
 ## 3. Acceptance Criteria Rules

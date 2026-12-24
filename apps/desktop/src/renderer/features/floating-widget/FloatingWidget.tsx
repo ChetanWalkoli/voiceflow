@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_ACTIVATION_SHORTCUT,
+  type AudioCaptureState,
   type FloatingWidgetState,
   type ResolvedTheme,
   type ThemeMode,
 } from '@voiceflow/shared-types';
 import { getVoiceflowApi } from '../../lib/ipc-client';
+import { AudioEngine } from '../audio';
 import { formatAcceleratorForDisplay } from '../settings/shortcut-format';
 import { FloatingWidgetHeader } from './FloatingWidgetHeader';
 import { FloatingWidgetStatus } from './FloatingWidgetStatus';
@@ -24,11 +26,34 @@ export function FloatingWidget() {
   const [state, setState] = useState<FloatingWidgetState>(() =>
     getVoiceflowApi() ? 'ready' : 'unavailable',
   );
+  const [captureState, setCaptureState] = useState<AudioCaptureState>('idle');
+  const [audioLevel, setAudioLevel] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(() =>
     getVoiceflowApi() ? null : 'Desktop IPC bridge unavailable.',
   );
   const [shortcut, setShortcut] = useState<string>(DEFAULT_ACTIVATION_SHORTCUT);
+  const [selectedMicId, setSelectedMicId] = useState<string | null>(null);
   const [themeMode, setThemeMode] = useState<ThemeMode>('system');
+
+  const engineRef = useRef<AudioEngine | null>(null);
+
+  useEffect(() => {
+    const engine = new AudioEngine();
+    engineRef.current = engine;
+
+    const handleBeforeUnload = () => {
+      void engine.dispose();
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('pagehide', handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('pagehide', handleBeforeUnload);
+      void engine.dispose();
+      engineRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     const apply = () => {
@@ -66,6 +91,7 @@ export function FloatingWidget() {
         }
         setThemeMode(settings.theme);
         setShortcut(settings.activationShortcut);
+        setSelectedMicId(settings.selectedMicrophoneId);
         setState(status.state === 'idle' ? 'ready' : status.state);
         setErrorMessage(status.error);
       })
@@ -87,7 +113,32 @@ export function FloatingWidget() {
     };
   }, []);
 
+  const handleToggleCapture = () => {
+    const engine = engineRef.current;
+    if (!engine) {
+      return;
+    }
+
+    if (captureState === 'capturing') {
+      void engine.stopCapture();
+      return;
+    }
+
+    void engine.startCapture({
+      deviceId: selectedMicId,
+      onLevel: (level) => setAudioLevel(level),
+      onStateChange: (nextState, error) => {
+        setCaptureState(nextState);
+        setErrorMessage(error);
+      },
+    });
+  };
+
   const handleHide = () => {
+    const engine = engineRef.current;
+    if (engine && captureState === 'capturing') {
+      void engine.stopCapture();
+    }
     const api = getVoiceflowApi();
     if (api) {
       void api.widget.hide();
@@ -101,6 +152,10 @@ export function FloatingWidget() {
     }
   };
 
+  const isCapturing = captureState === 'capturing';
+  const isBusy =
+    captureState === 'requesting-permission' || captureState === 'stopping';
+
   return (
     <div className="floating-widget" aria-label="Voiceflow AI Floating Widget">
       <FloatingWidgetHeader
@@ -108,17 +163,23 @@ export function FloatingWidget() {
         onOpenMain={handleOpenMain}
         onHide={handleHide}
       />
-      <FloatingWidgetStatus state={state} errorMessage={errorMessage} />
+      <FloatingWidgetStatus
+        state={state}
+        captureState={captureState}
+        audioLevel={audioLevel}
+        errorMessage={errorMessage}
+      />
       <footer className="widget-footer">
         <span className="widget-shortcut">
           {formatAcceleratorForDisplay(shortcut)}
         </span>
         <button
           type="button"
-          className="widget-open-link"
-          onClick={handleOpenMain}
+          className={`widget-capture-button ${isCapturing ? 'widget-capture-button--active' : ''}`}
+          disabled={state === 'unavailable' || isBusy}
+          onClick={handleToggleCapture}
         >
-          Dashboard
+          {isCapturing ? 'Stop' : 'Start Mic'}
         </button>
       </footer>
     </div>

@@ -2,6 +2,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
 import { useAppStore } from '../../stores/use-app-store';
 import { GlobalShortcutSection } from './GlobalShortcutSection';
+import { MicrophoneSection } from './MicrophoneSection';
 import type { InterfaceLanguage, ThemeMode } from '@voiceflow/shared-types';
 
 const THEME_OPTIONS: readonly { readonly value: ThemeMode; readonly label: string }[] = [
@@ -62,6 +63,8 @@ export function SettingsPage() {
       </Card>
 
       <GlobalShortcutSection />
+
+      <MicrophoneSection />
 
       <Card title="General Preferences">
         <p className="card-body">
@@ -140,12 +143,11 @@ export function SettingsPage() {
         </div>
       </Card>
 
-      <Card title="Audio & AI Providers">
+      <Card title="AI & Transcription Providers">
         <Badge variant="neutral">Coming in Future Features</Badge>
         <p className="card-body" style={{ marginTop: 10 }}>
-          Microphone selection, Deepgram cloud speech recognition, offline whisper.cpp
-          configuration, and Gemini writing preferences will appear here as each feature
-          is implemented.
+          Deepgram cloud speech recognition, offline whisper.cpp configuration, and Gemini
+          writing preferences will appear here as each feature is implemented.
         </p>
       </Card>
     </>

@@ -46,12 +46,15 @@ Every `BrowserWindow` is configured with:
 - Users will be able to delete individual transcripts or clear all history.
 - Logs produced by Pino must never contain raw audio buffers, API keys, auth tokens, or full private transcript bodies by default.
 
-## 6. Audio Privacy
+## 6. Audio Privacy & Media Permissions (Feature 6)
 
-- Microphone capture (Phase 2+) starts only on explicit user action (button click or configured shortcut).
-- Visual recording state indicator is mandatory whenever audio capture is active.
-- Audio buffers are processed in memory or ephemeral temp files deleted immediately after transcription unless the user explicitly enables retention.
-- Offline mode (`whisper.cpp`) guarantees audio never leaves the device.
+- Electron main process installs a strict session permission policy (`src/main/security/media-permissions.ts`):
+  - Approves **only** audio-only `media` requests from trusted origins (`file://` or the dev server origin).
+  - Denies video/camera, geolocation, notifications, clipboard, and any untrusted origin.
+- Microphone capture starts only on explicit user action (`Start Mic` in the floating widget or `Request Permission` in Settings).
+- Visual capturing state and live RMS level meter are shown whenever capture is active.
+- Audio chunks (`16kHz` mono `Int16Array` PCM) remain strictly in memory — no raw audio is written to disk or sent to any external service in Feature 6.
+- All `MediaStreamTrack`s, audio nodes, and `AudioContext` instances are stopped/closed on stop, hide, unmount, `beforeunload`, and `pagehide`.
 
 ## 7. Permission-Controlled Automation (Future Phase 9)
 

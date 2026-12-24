@@ -8,6 +8,7 @@ import {
   AcceleratorSchema,
   AppSettingsSchema,
   InterfaceLanguageSchema,
+  MicrophoneIdSchema,
   SettingsKeySchema,
   ThemeModeSchema,
   UpdateAppSettingsRequestSchema,
@@ -44,6 +45,8 @@ function validateSettingValue<K extends SettingKey>(
     case 'widgetPositionX':
     case 'widgetPositionY':
       return WidgetCoordinateSchema.nullable().parse(rawValue) as AppSettings[K];
+    case 'selectedMicrophoneId':
+      return MicrophoneIdSchema.parse(rawValue) as AppSettings[K];
     case 'launchAtStartup':
     case 'minimizeToTray':
     case 'startMinimized':
@@ -83,6 +86,7 @@ export class SettingsRepository {
       activationShortcut: string;
       widgetPositionX: number | null;
       widgetPositionY: number | null;
+      selectedMicrophoneId: string | null;
     } = {
       ...DEFAULT_APP_SETTINGS,
     };

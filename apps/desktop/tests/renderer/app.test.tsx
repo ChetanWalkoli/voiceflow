@@ -71,6 +71,10 @@ function installMockBridge() {
             partial.widgetPositionY !== undefined
               ? partial.widgetPositionY
               : persistedSettings.widgetPositionY,
+          selectedMicrophoneId:
+            partial.selectedMicrophoneId !== undefined
+              ? partial.selectedMicrophoneId
+              : persistedSettings.selectedMicrophoneId,
           updatedAt: new Date().toISOString(),
         };
         return { ...persistedSettings };

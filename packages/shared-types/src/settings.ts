@@ -16,6 +16,7 @@ export interface AppSettings {
   readonly activationShortcut: string;
   readonly widgetPositionX: number | null;
   readonly widgetPositionY: number | null;
+  readonly selectedMicrophoneId: string | null;
   readonly updatedAt: string;
 }
 
@@ -29,6 +30,7 @@ export interface UpdateAppSettingsRequest {
   readonly activationShortcut?: string | undefined;
   readonly widgetPositionX?: number | null | undefined;
   readonly widgetPositionY?: number | null | undefined;
+  readonly selectedMicrophoneId?: string | null | undefined;
 }
 
 export const DEFAULT_APP_SETTINGS: Omit<AppSettings, 'updatedAt'> = {
@@ -41,4 +43,5 @@ export const DEFAULT_APP_SETTINGS: Omit<AppSettings, 'updatedAt'> = {
   activationShortcut: DEFAULT_ACTIVATION_SHORTCUT,
   widgetPositionX: null,
   widgetPositionY: null,
+  selectedMicrophoneId: null,
 } as const;

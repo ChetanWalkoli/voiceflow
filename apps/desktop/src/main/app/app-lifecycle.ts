@@ -11,6 +11,7 @@ import {
   unregisterIpcHandlers,
   type RegisterIpcOptions,
 } from '../ipc/register-handlers.js';
+import { applyMediaPermissionPolicy } from '../security/media-permissions.js';
 import { applyContentSecurityPolicy } from '../security/web-security.js';
 import { logger } from '../services/logger.js';
 import { ShortcutManager } from '../shortcuts/shortcut-manager.js';
@@ -68,6 +69,10 @@ export interface AppLifecycleDeps {
     readonly onVisibilityChange: (visible: boolean) => void;
   }) => FloatingWidgetManager;
   readonly applyCsp: (targetSession: Session, isDev: boolean) => void;
+  readonly applyMediaPermissions?: (
+    targetSession: Session,
+    allowedDevOrigin: string | null,
+  ) => void;
   readonly registerIpc: (options?: RegisterIpcOptions) => void;
   readonly unregisterIpc: () => void;
 }
@@ -84,6 +89,7 @@ function createDefaultDeps(): AppLifecycleDeps {
     createShortcutManager: (options) => new ShortcutManager(options),
     createWidgetManager: (options) => new FloatingWidgetManager(options),
     applyCsp: applyContentSecurityPolicy,
+    applyMediaPermissions: applyMediaPermissionPolicy,
     registerIpc: registerIpcHandlers,
     unregisterIpc: unregisterIpcHandlers,
   };
@@ -146,7 +152,11 @@ export class AppLifecycle {
     logger.info('Electron application ready');
 
     const isDev = !this.deps.electronApp.isPackaged;
-    this.deps.applyCsp(this.deps.getDefaultSession(), isDev);
+    const defaultSession = this.deps.getDefaultSession();
+    this.deps.applyCsp(defaultSession, isDev);
+    const devServerUrl = process.env.ELECTRON_RENDERER_URL;
+    const allowedDevOrigin = devServerUrl ? new URL(devServerUrl).origin : null;
+    this.deps.applyMediaPermissions?.(defaultSession, allowedDevOrigin);
 
     const db = this.deps.databaseManager.initialize();
     this.deps.cleanupManager.register('database', () => {

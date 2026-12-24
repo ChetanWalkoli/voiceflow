@@ -16,6 +16,7 @@ describe('@voiceflow/shared-schemas settings', () => {
       activationShortcut: 'CommandOrControl+Shift+Space',
       widgetPositionX: null,
       widgetPositionY: null,
+      selectedMicrophoneId: null,
       updatedAt: new Date().toISOString(),
     });
     expect(result.success).toBe(true);
