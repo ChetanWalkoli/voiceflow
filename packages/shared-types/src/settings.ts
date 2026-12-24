@@ -14,6 +14,8 @@ export interface AppSettings {
   readonly language: InterfaceLanguage;
   readonly activationShortcutEnabled: boolean;
   readonly activationShortcut: string;
+  readonly widgetPositionX: number | null;
+  readonly widgetPositionY: number | null;
   readonly updatedAt: string;
 }
 
@@ -25,6 +27,8 @@ export interface UpdateAppSettingsRequest {
   readonly language?: InterfaceLanguage | undefined;
   readonly activationShortcutEnabled?: boolean | undefined;
   readonly activationShortcut?: string | undefined;
+  readonly widgetPositionX?: number | null | undefined;
+  readonly widgetPositionY?: number | null | undefined;
 }
 
 export const DEFAULT_APP_SETTINGS: Omit<AppSettings, 'updatedAt'> = {
@@ -35,4 +39,6 @@ export const DEFAULT_APP_SETTINGS: Omit<AppSettings, 'updatedAt'> = {
   language: 'en',
   activationShortcutEnabled: true,
   activationShortcut: DEFAULT_ACTIVATION_SHORTCUT,
+  widgetPositionX: null,
+  widgetPositionY: null,
 } as const;

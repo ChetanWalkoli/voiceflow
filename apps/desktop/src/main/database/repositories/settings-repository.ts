@@ -11,6 +11,7 @@ import {
   SettingsKeySchema,
   ThemeModeSchema,
   UpdateAppSettingsRequestSchema,
+  WidgetCoordinateSchema,
 } from '@voiceflow/shared-schemas';
 import { logger } from '../../services/logger.js';
 
@@ -40,6 +41,9 @@ function validateSettingValue<K extends SettingKey>(
       return InterfaceLanguageSchema.parse(rawValue) as AppSettings[K];
     case 'activationShortcut':
       return AcceleratorSchema.parse(rawValue) as AppSettings[K];
+    case 'widgetPositionX':
+    case 'widgetPositionY':
+      return WidgetCoordinateSchema.nullable().parse(rawValue) as AppSettings[K];
     case 'launchAtStartup':
     case 'minimizeToTray':
     case 'startMinimized':
@@ -77,6 +81,8 @@ export class SettingsRepository {
       language: AppSettings['language'];
       activationShortcutEnabled: boolean;
       activationShortcut: string;
+      widgetPositionX: number | null;
+      widgetPositionY: number | null;
     } = {
       ...DEFAULT_APP_SETTINGS,
     };

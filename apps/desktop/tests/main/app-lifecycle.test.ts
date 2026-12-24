@@ -14,6 +14,7 @@ import { MigrationRunner } from '../../src/main/database/migration-runner.js';
 import { DATABASE_MIGRATIONS } from '../../src/main/database/migrations/index.js';
 import { SettingsRepository } from '../../src/main/database/repositories/settings-repository.js';
 import type { ShortcutManager } from '../../src/main/shortcuts/shortcut-manager.js';
+import type { FloatingWidgetManager } from '../../src/main/windows/floating-widget-manager.js';
 
 const openDbs: Database.Database[] = [];
 
@@ -103,6 +104,20 @@ function createMockShortcutManager(ok = true) {
   return manager as unknown as ShortcutManager & typeof manager;
 }
 
+function createMockWidgetManager(showOk = true) {
+  const manager = {
+    create: vi.fn(),
+    show: vi.fn(() => showOk),
+    hide: vi.fn(),
+    isVisible: vi.fn(() => false),
+    notifyThemeChanged: vi.fn(),
+    ensureWithinDisplayBounds: vi.fn(),
+    getStatus: vi.fn(() => ({ visible: false, state: 'idle' as const, error: null })),
+    dispose: vi.fn(),
+  };
+  return manager as unknown as FloatingWidgetManager & typeof manager;
+}
+
 const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('AppLifecycle', () => {
@@ -125,6 +140,7 @@ describe('AppLifecycle', () => {
       cleanupManager,
       createTrayManager: () => trayManager,
       createShortcutManager: () => shortcutManager,
+      createWidgetManager: () => createMockWidgetManager(),
       applyCsp,
       registerIpc,
       unregisterIpc: vi.fn(),
@@ -156,6 +172,7 @@ describe('AppLifecycle', () => {
       cleanupManager: new CleanupManager(),
       createTrayManager: () => createMockTrayManager(true),
       createShortcutManager: () => shortcutManager,
+      createWidgetManager: () => createMockWidgetManager(),
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
       unregisterIpc: vi.fn(),
@@ -184,6 +201,7 @@ describe('AppLifecycle', () => {
       cleanupManager: new CleanupManager(),
       createTrayManager: () => createMockTrayManager(true),
       createShortcutManager: () => createMockShortcutManager(true),
+      createWidgetManager: () => createMockWidgetManager(),
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
       unregisterIpc: vi.fn(),
@@ -212,6 +230,7 @@ describe('AppLifecycle', () => {
       cleanupManager: new CleanupManager(),
       createTrayManager: () => trayManager,
       createShortcutManager: () => createMockShortcutManager(true),
+      createWidgetManager: () => createMockWidgetManager(),
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
       unregisterIpc: vi.fn(),
@@ -240,6 +259,7 @@ describe('AppLifecycle', () => {
       cleanupManager: new CleanupManager(),
       createTrayManager,
       createShortcutManager,
+      createWidgetManager: () => createMockWidgetManager(),
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
       unregisterIpc: vi.fn(),
@@ -270,6 +290,7 @@ describe('AppLifecycle', () => {
       cleanupManager: new CleanupManager(),
       createTrayManager: () => createMockTrayManager(true),
       createShortcutManager: () => shortcutManager,
+      createWidgetManager: () => createMockWidgetManager(),
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
       unregisterIpc: vi.fn(),
@@ -309,6 +330,11 @@ describe('AppLifecycle', () => {
       order.push('database');
     });
 
+    const widgetManager = createMockWidgetManager();
+    widgetManager.dispose.mockImplementation(() => {
+      order.push('floating-widget');
+    });
+
     const unregisterIpc = vi.fn(() => {
       order.push('ipc');
     });
@@ -322,6 +348,7 @@ describe('AppLifecycle', () => {
       cleanupManager: new CleanupManager(),
       createTrayManager: () => trayManager,
       createShortcutManager: () => shortcutManager,
+      createWidgetManager: () => widgetManager,
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
       unregisterIpc,
@@ -334,7 +361,14 @@ describe('AppLifecycle', () => {
     emitter.emit('before-quit');
     await flushPromises();
 
-    expect(order).toEqual(['shortcuts', 'window', 'tray', 'ipc', 'database']);
+    expect(order).toEqual([
+      'shortcuts',
+      'floating-widget',
+      'window',
+      'tray',
+      'ipc',
+      'database',
+    ]);
     expect(shortcutManager.dispose).toHaveBeenCalledTimes(1);
     expect(windowManager.setIntentionalQuit).toHaveBeenCalledWith(true);
     expect(trayManager.dispose).toHaveBeenCalledTimes(1);
@@ -356,6 +390,7 @@ describe('AppLifecycle', () => {
       cleanupManager: new CleanupManager(),
       createTrayManager: () => createMockTrayManager(true),
       createShortcutManager: () => createMockShortcutManager(true),
+      createWidgetManager: () => createMockWidgetManager(),
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
       unregisterIpc: vi.fn(),
@@ -382,6 +417,7 @@ describe('AppLifecycle', () => {
       cleanupManager: new CleanupManager(),
       createTrayManager: () => createMockTrayManager(true),
       createShortcutManager: () => createMockShortcutManager(true),
+      createWidgetManager: () => createMockWidgetManager(),
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
       unregisterIpc: vi.fn(),
@@ -412,6 +448,7 @@ describe('AppLifecycle', () => {
       cleanupManager,
       createTrayManager: () => createMockTrayManager(true),
       createShortcutManager: () => createMockShortcutManager(true),
+      createWidgetManager: () => createMockWidgetManager(),
       applyCsp: vi.fn(),
       registerIpc: vi.fn(),
       unregisterIpc: vi.fn(),

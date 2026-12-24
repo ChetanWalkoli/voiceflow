@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Current Phase | Feature 4 — Global Keyboard Shortcuts |
+| Current Phase | Feature 5 — Floating Voice Widget |
 | Status | Completed (Pending Approval & Git Commit/Push Permission) |
 | Last Verified Date | 2026-12-23 |
 | Node.js Version | v26.12.0 |

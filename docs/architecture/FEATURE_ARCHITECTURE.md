@@ -34,6 +34,7 @@ src/main/
 ├── database/                  # SQLite DatabaseManager, migrations & repositories
 ├── tray/                      # System tray manager, menu builder & icon config
 ├── shortcuts/                 # GlobalShortcut manager, config & types
+├── windows/                   # FloatingWidgetManager, config & positioning
 ├── ipc/                       # Allowlisted IPC handler registration
 ├── security/                  # CSP, navigation guards, origin validation
 ├── services/                  # Cross-cutting main-process services (logger)

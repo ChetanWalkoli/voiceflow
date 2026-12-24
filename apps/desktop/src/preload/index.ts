@@ -1,7 +1,8 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import {
   IPC_CHANNELS,
   type PingRequest,
+  type ThemeMode,
   type UpdateAppSettingsRequest,
   type UpdateShortcutRequest,
   type VoiceflowApi,
@@ -10,9 +11,11 @@ import {
   AppInfoSchema,
   AppSettingsSchema,
   AppStatusSchema,
+  FloatingWidgetStatusSchema,
   PingRequestSchema,
   PingResponseSchema,
   ShortcutStatusSchema,
+  ThemeModeSchema,
   UpdateAppSettingsRequestSchema,
   UpdateShortcutRequestSchema,
   UpdateShortcutResultSchema,
@@ -71,6 +74,30 @@ const voiceflowApi: VoiceflowApi = {
     reset: async () => {
       const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.SHORTCUTS_RESET);
       return UpdateShortcutResultSchema.parse(result);
+    },
+  },
+  widget: {
+    getStatus: async () => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.WIDGET_GET_STATUS);
+      return FloatingWidgetStatusSchema.parse(result);
+    },
+    hide: async () => {
+      await ipcRenderer.invoke(IPC_CHANNELS.WIDGET_HIDE);
+    },
+    openMain: async () => {
+      await ipcRenderer.invoke(IPC_CHANNELS.WIDGET_OPEN_MAIN);
+    },
+    onThemeChanged: (listener: (theme: ThemeMode) => void) => {
+      const handler = (_event: IpcRendererEvent, rawTheme: unknown) => {
+        const parsed = ThemeModeSchema.safeParse(rawTheme);
+        if (parsed.success) {
+          listener(parsed.data);
+        }
+      };
+      ipcRenderer.on(IPC_CHANNELS.WIDGET_THEME_CHANGED, handler);
+      return () => {
+        ipcRenderer.removeListener(IPC_CHANNELS.WIDGET_THEME_CHANGED, handler);
+      };
     },
   },
 };

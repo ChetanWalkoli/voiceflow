@@ -1,17 +1,22 @@
 import { ipcMain } from 'electron';
-import { IPC_CHANNELS } from '@voiceflow/shared-types';
+import { IPC_CHANNELS, type ThemeMode } from '@voiceflow/shared-types';
 import type { SettingsRepository } from '../database/repositories/settings-repository.js';
 import type { ShortcutManager } from '../shortcuts/shortcut-manager.js';
+import type { FloatingWidgetManager } from '../windows/floating-widget-manager.js';
 import { logger } from '../services/logger.js';
 import { getAppInfo, getAppStatus, handlePing } from './app-handlers.js';
 import { createSettingsIpcHandlers } from './settings-handlers.js';
 import { createShortcutsIpcHandlers } from './shortcuts-handlers.js';
+import { createWidgetIpcHandlers } from './widget-handlers.js';
 
 let handlersRegistered = false;
 
 export interface RegisterIpcOptions {
   readonly settingsRepository?: SettingsRepository;
   readonly shortcutManager?: ShortcutManager;
+  readonly widgetManager?: FloatingWidgetManager;
+  readonly onOpenMainWindow?: () => void;
+  readonly onThemeChanged?: (theme: ThemeMode) => void;
 }
 
 export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
@@ -51,7 +56,16 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
 
     ipcMain.handle(IPC_CHANNELS.SETTINGS_UPDATE, (_event, request: unknown) => {
       try {
-        return settingsHandlers.update(request);
+        const updated = settingsHandlers.update(request);
+        if (
+          request &&
+          typeof request === 'object' &&
+          'theme' in request &&
+          options.onThemeChanged
+        ) {
+          options.onThemeChanged(updated.theme);
+        }
+        return updated;
       } catch (error) {
         logger.warn({ err: error }, 'Invalid settings:update IPC payload rejected');
         throw new Error('Invalid settings update payload', { cause: error });
@@ -60,7 +74,9 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
 
     ipcMain.handle(IPC_CHANNELS.SETTINGS_RESET, () => {
       try {
-        return settingsHandlers.reset();
+        const reset = settingsHandlers.reset();
+        options.onThemeChanged?.(reset.theme);
+        return reset;
       } catch (error) {
         logger.error({ err: error }, 'Failed to reset settings via IPC');
         throw new Error('Failed to reset application settings', { cause: error });
@@ -102,6 +118,25 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
     }
   }
 
+  if (options.widgetManager) {
+    const widgetHandlers = createWidgetIpcHandlers(
+      options.widgetManager,
+      options.onOpenMainWindow ?? (() => undefined),
+    );
+
+    ipcMain.handle(IPC_CHANNELS.WIDGET_GET_STATUS, () => {
+      return widgetHandlers.getStatus();
+    });
+
+    ipcMain.handle(IPC_CHANNELS.WIDGET_HIDE, () => {
+      widgetHandlers.hide();
+    });
+
+    ipcMain.handle(IPC_CHANNELS.WIDGET_OPEN_MAIN, () => {
+      widgetHandlers.openMain();
+    });
+  }
+
   handlersRegistered = true;
   logger.info('Allowlisted IPC handlers registered');
 }
@@ -116,5 +151,8 @@ export function unregisterIpcHandlers(): void {
   ipcMain.removeHandler(IPC_CHANNELS.SHORTCUTS_GET_STATUS);
   ipcMain.removeHandler(IPC_CHANNELS.SHORTCUTS_UPDATE);
   ipcMain.removeHandler(IPC_CHANNELS.SHORTCUTS_RESET);
+  ipcMain.removeHandler(IPC_CHANNELS.WIDGET_GET_STATUS);
+  ipcMain.removeHandler(IPC_CHANNELS.WIDGET_HIDE);
+  ipcMain.removeHandler(IPC_CHANNELS.WIDGET_OPEN_MAIN);
   handlersRegistered = false;
 }

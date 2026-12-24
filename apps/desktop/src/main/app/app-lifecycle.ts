@@ -1,5 +1,9 @@
-import { app, session, type Session } from 'electron';
-import { DEFAULT_ACTIVATION_SHORTCUT } from '@voiceflow/shared-types';
+import { app, screen, session, type Session } from 'electron';
+import {
+  DEFAULT_ACTIVATION_SHORTCUT,
+  type ThemeMode,
+  type WidgetPosition,
+} from '@voiceflow/shared-types';
 import { DatabaseManager } from '../database/database-manager.js';
 import { SettingsRepository } from '../database/repositories/settings-repository.js';
 import {
@@ -11,6 +15,7 @@ import { applyContentSecurityPolicy } from '../security/web-security.js';
 import { logger } from '../services/logger.js';
 import { ShortcutManager } from '../shortcuts/shortcut-manager.js';
 import { TrayManager } from '../tray/tray-manager.js';
+import { FloatingWidgetManager } from '../windows/floating-widget-manager.js';
 import { CleanupManager } from './cleanup-manager.js';
 import { WindowManager } from './window-manager.js';
 
@@ -33,6 +38,7 @@ export interface SettingsReaderLike {
   get: {
     (key: 'minimizeToTray' | 'startMinimized' | 'activationShortcutEnabled'): boolean;
     (key: 'activationShortcut'): string;
+    (key: 'widgetPositionX' | 'widgetPositionY'): number | null;
   };
 }
 
@@ -46,13 +52,21 @@ export interface AppLifecycleDeps {
   readonly createTrayManager: (options: {
     readonly isPackaged: boolean;
     readonly isWindowVisible: () => boolean;
+    readonly isWidgetVisible: () => boolean;
     readonly onOpen: () => void;
     readonly onHide: () => void;
+    readonly onShowWidget: () => void;
+    readonly onHideWidget: () => void;
     readonly onQuit: () => void;
   }) => TrayManagerLike;
   readonly createShortcutManager: (options: {
     readonly onActivate: () => void;
   }) => ShortcutManager;
+  readonly createWidgetManager: (options: {
+    readonly getSavedPosition: () => WidgetPosition | null;
+    readonly onPositionCommitted: (position: WidgetPosition) => void;
+    readonly onVisibilityChange: (visible: boolean) => void;
+  }) => FloatingWidgetManager;
   readonly applyCsp: (targetSession: Session, isDev: boolean) => void;
   readonly registerIpc: (options?: RegisterIpcOptions) => void;
   readonly unregisterIpc: () => void;
@@ -68,6 +82,7 @@ function createDefaultDeps(): AppLifecycleDeps {
     databaseManager: new DatabaseManager(),
     createTrayManager: (options) => new TrayManager(options),
     createShortcutManager: (options) => new ShortcutManager(options),
+    createWidgetManager: (options) => new FloatingWidgetManager(options),
     applyCsp: applyContentSecurityPolicy,
     registerIpc: registerIpcHandlers,
     unregisterIpc: unregisterIpcHandlers,
@@ -76,8 +91,8 @@ function createDefaultDeps(): AppLifecycleDeps {
 
 /**
  * Orchestrates Electron application startup, single-instance locking, database
- * initialization, system tray lifecycle, global shortcuts, window activation,
- * explicit quit, and deterministic LIFO shutdown cleanup.
+ * initialization, system tray lifecycle, floating widget management, global
+ * shortcuts, window activation, explicit quit, and deterministic LIFO cleanup.
  */
 export class AppLifecycle {
   private readonly deps: AppLifecycleDeps;
@@ -141,13 +156,43 @@ export class AppLifecycle {
     const settingsRepository = new SettingsRepository(db);
     this.settingsReader = settingsRepository;
 
-    const shortcutManager = this.deps.createShortcutManager({
-      onActivate: () => {
-        this.deps.windowManager.focusOrCreateMainWindow();
+    const widgetManager = this.deps.createWidgetManager({
+      getSavedPosition: () => this.readSavedWidgetPosition(),
+      onPositionCommitted: (position) => {
+        try {
+          settingsRepository.update({
+            widgetPositionX: position.x,
+            widgetPositionY: position.y,
+          });
+        } catch (error) {
+          logger.warn({ err: error }, 'Failed persisting floating widget position');
+        }
+      },
+      onVisibilityChange: () => {
+        this.trayManager?.updateMenu();
       },
     });
 
-    this.deps.registerIpc({ settingsRepository, shortcutManager });
+    const shortcutManager = this.deps.createShortcutManager({
+      onActivate: () => {
+        const shown = widgetManager.show();
+        if (!shown) {
+          this.deps.windowManager.focusOrCreateMainWindow();
+        }
+      },
+    });
+
+    this.deps.registerIpc({
+      settingsRepository,
+      shortcutManager,
+      widgetManager,
+      onOpenMainWindow: () => {
+        this.deps.windowManager.focusOrCreateMainWindow();
+      },
+      onThemeChanged: (theme: ThemeMode) => {
+        widgetManager.notifyThemeChanged(theme);
+      },
+    });
     this.deps.cleanupManager.register('ipc-handlers', () => {
       this.deps.unregisterIpc();
     });
@@ -155,11 +200,18 @@ export class AppLifecycle {
     const trayManager = this.deps.createTrayManager({
       isPackaged: this.deps.electronApp.isPackaged,
       isWindowVisible: () => this.deps.windowManager.isMainWindowVisible(),
+      isWidgetVisible: () => widgetManager.isVisible(),
       onOpen: () => {
         this.deps.windowManager.focusOrCreateMainWindow();
       },
       onHide: () => {
         this.deps.windowManager.hideMainWindow();
+      },
+      onShowWidget: () => {
+        widgetManager.show();
+      },
+      onHideWidget: () => {
+        widgetManager.hide();
       },
       onQuit: () => {
         this.requestQuit();
@@ -193,6 +245,13 @@ export class AppLifecycle {
       this.deps.windowManager.dispose();
     });
 
+    // Pre-create widget hidden so activation is instant without stealing startup focus
+    widgetManager.create();
+    this.attachDisplayBoundsListeners(widgetManager);
+    this.deps.cleanupManager.register('floating-widget', () => {
+      widgetManager.dispose();
+    });
+
     const shortcutEnabled = this.readBooleanPreference('activationShortcutEnabled', true);
     const shortcutAccelerator = this.readShortcutPreference();
     const shortcutOutcome = shortcutManager.initialize({
@@ -208,6 +267,42 @@ export class AppLifecycle {
     this.deps.cleanupManager.register('shortcuts', () => {
       shortcutManager.dispose();
     });
+  }
+
+  private attachDisplayBoundsListeners(widgetManager: FloatingWidgetManager): void {
+    if (!screen || typeof screen.on !== 'function') {
+      return;
+    }
+
+    const handleDisplayChange = () => {
+      widgetManager.ensureWithinDisplayBounds();
+    };
+
+    screen.on('display-removed', handleDisplayChange);
+    screen.on('display-metrics-changed', handleDisplayChange);
+
+    this.deps.cleanupManager.register('display-listeners', () => {
+      screen.removeListener('display-removed', handleDisplayChange);
+      screen.removeListener('display-metrics-changed', handleDisplayChange);
+    });
+  }
+
+  private readSavedWidgetPosition(): WidgetPosition | null {
+    if (!this.settingsReader) {
+      return null;
+    }
+
+    try {
+      const x = this.settingsReader.get('widgetPositionX');
+      const y = this.settingsReader.get('widgetPositionY');
+      if (typeof x === 'number' && typeof y === 'number') {
+        return { x, y };
+      }
+      return null;
+    } catch (error) {
+      logger.warn({ err: error }, 'Failed reading saved widget position');
+      return null;
+    }
   }
 
   private shouldHideToTray(): boolean {

@@ -1,4 +1,5 @@
-import type { AppSettings, UpdateAppSettingsRequest } from './settings.js';
+import type { FloatingWidgetStatus } from './floating-widget.js';
+import type { AppSettings, ThemeMode, UpdateAppSettingsRequest } from './settings.js';
 import type {
   ShortcutStatus,
   UpdateShortcutRequest,
@@ -15,6 +16,10 @@ export const IPC_CHANNELS = {
   SHORTCUTS_GET_STATUS: 'shortcuts:get-status',
   SHORTCUTS_UPDATE: 'shortcuts:update',
   SHORTCUTS_RESET: 'shortcuts:reset',
+  WIDGET_GET_STATUS: 'widget:get-status',
+  WIDGET_HIDE: 'widget:hide',
+  WIDGET_OPEN_MAIN: 'widget:open-main',
+  WIDGET_THEME_CHANGED: 'widget:theme-changed',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -61,5 +66,11 @@ export interface VoiceflowApi {
     getStatus: () => Promise<ShortcutStatus>;
     update: (request: UpdateShortcutRequest) => Promise<UpdateShortcutResult>;
     reset: () => Promise<UpdateShortcutResult>;
+  };
+  readonly widget: {
+    getStatus: () => Promise<FloatingWidgetStatus>;
+    hide: () => Promise<void>;
+    openMain: () => Promise<void>;
+    onThemeChanged: (listener: (theme: ThemeMode) => void) => () => void;
   };
 }

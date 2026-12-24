@@ -21,8 +21,11 @@ export interface TrayLike {
 export interface TrayManagerOptions {
   readonly isPackaged: boolean;
   readonly isWindowVisible: () => boolean;
+  readonly isWidgetVisible?: () => boolean;
   readonly onOpen: () => void;
   readonly onHide: () => void;
+  readonly onShowWidget?: () => void;
+  readonly onHideWidget?: () => void;
   readonly onQuit: () => void;
   readonly resolveIconPath?: (isPackaged: boolean) => string;
   readonly loadIcon?: (iconPath: string) => NativeImage;
@@ -97,9 +100,14 @@ export class TrayManager {
 
     const template = buildTrayMenuTemplate({
       isWindowVisible: this.options.isWindowVisible(),
+      ...(this.options.isWidgetVisible
+        ? { isWidgetVisible: this.options.isWidgetVisible() }
+        : {}),
       onOpen: this.options.onOpen,
       onHide: this.options.onHide,
       onShow: this.options.onOpen,
+      ...(this.options.onShowWidget ? { onShowWidget: this.options.onShowWidget } : {}),
+      ...(this.options.onHideWidget ? { onHideWidget: this.options.onHideWidget } : {}),
       onQuit: this.options.onQuit,
     });
 

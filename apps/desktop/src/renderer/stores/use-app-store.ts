@@ -142,6 +142,14 @@ export const useAppStore = create<AppState>((set, get) => ({
           activationShortcutEnabled:
             partial.activationShortcutEnabled ?? current.activationShortcutEnabled,
           activationShortcut: partial.activationShortcut ?? current.activationShortcut,
+          widgetPositionX:
+            partial.widgetPositionX !== undefined
+              ? partial.widgetPositionX
+              : current.widgetPositionX,
+          widgetPositionY:
+            partial.widgetPositionY !== undefined
+              ? partial.widgetPositionY
+              : current.widgetPositionY,
           updatedAt: current.updatedAt,
         },
         theme: nextTheme,

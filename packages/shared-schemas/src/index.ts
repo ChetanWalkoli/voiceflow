@@ -6,6 +6,12 @@ export {
 } from './ipc.js';
 
 export {
+  FloatingWidgetStateSchema,
+  FloatingWidgetStatusSchema,
+  WidgetCoordinateSchema,
+} from './floating-widget.js';
+
+export {
   AppSettingsSchema,
   InterfaceLanguageSchema,
   SettingsKeySchema,

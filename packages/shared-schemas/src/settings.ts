@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { WidgetCoordinateSchema } from './floating-widget.js';
 import { AcceleratorSchema, ShortcutStatusSchema } from './shortcuts.js';
 
 export const ThemeModeSchema = z.enum(['light', 'dark', 'system']);
@@ -13,6 +14,8 @@ export const AppSettingsSchema = z.object({
   language: InterfaceLanguageSchema,
   activationShortcutEnabled: z.boolean(),
   activationShortcut: AcceleratorSchema,
+  widgetPositionX: WidgetCoordinateSchema.nullable(),
+  widgetPositionY: WidgetCoordinateSchema.nullable(),
   updatedAt: z.string().min(1),
 });
 
@@ -25,6 +28,8 @@ export const UpdateAppSettingsRequestSchema = z
     language: InterfaceLanguageSchema.optional(),
     activationShortcutEnabled: z.boolean().optional(),
     activationShortcut: AcceleratorSchema.optional(),
+    widgetPositionX: WidgetCoordinateSchema.nullable().optional(),
+    widgetPositionY: WidgetCoordinateSchema.nullable().optional(),
   })
   .strict()
   .refine((data) => Object.keys(data).length > 0, {
@@ -39,6 +44,8 @@ export const SettingsKeySchema = z.enum([
   'language',
   'activationShortcutEnabled',
   'activationShortcut',
+  'widgetPositionX',
+  'widgetPositionY',
 ]);
 
 export const UpdateShortcutResultSchema = z.object({

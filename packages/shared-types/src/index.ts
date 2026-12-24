@@ -8,6 +8,12 @@ export {
   type VoiceflowApi,
 } from './ipc.js';
 
+export type {
+  FloatingWidgetState,
+  FloatingWidgetStatus,
+  WidgetPosition,
+} from './floating-widget.js';
+
 export {
   DEFAULT_ACTIVATION_SHORTCUT,
   DEFAULT_APP_SETTINGS,

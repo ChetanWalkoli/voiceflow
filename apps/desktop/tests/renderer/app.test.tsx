@@ -63,6 +63,14 @@ function installMockBridge() {
             persistedSettings.activationShortcutEnabled,
           activationShortcut:
             partial.activationShortcut ?? persistedSettings.activationShortcut,
+          widgetPositionX:
+            partial.widgetPositionX !== undefined
+              ? partial.widgetPositionX
+              : persistedSettings.widgetPositionX,
+          widgetPositionY:
+            partial.widgetPositionY !== undefined
+              ? partial.widgetPositionY
+              : persistedSettings.widgetPositionY,
           updatedAt: new Date().toISOString(),
         };
         return { ...persistedSettings };
@@ -113,6 +121,16 @@ function installMockBridge() {
           settings: { ...persistedSettings },
         };
       }),
+    },
+    widget: {
+      getStatus: vi.fn().mockResolvedValue({
+        visible: false,
+        state: 'idle',
+        error: null,
+      }),
+      hide: vi.fn().mockResolvedValue(undefined),
+      openMain: vi.fn().mockResolvedValue(undefined),
+      onThemeChanged: vi.fn(() => () => undefined),
     },
   };
 

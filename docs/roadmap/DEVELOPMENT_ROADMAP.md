@@ -8,7 +8,8 @@ Features are delivered strictly one phase at a time, with independent verificati
 | **Feature 1** | **Electron Application Lifecycle & Window Management** | `AppLifecycle`, `WindowManager`, `CleanupManager`, single-instance lock, duplicate window prevention, activation, renderer load failure logging, idempotent shutdown cleanup | **Completed** |
 | **Feature 2** | **SQLite Database & Persistent Settings** | `better-sqlite3` (N-API prebuild), `DatabaseManager`, versioned `MigrationRunner`, `SettingsRepository`, typed settings IPC/preload, Zustand hydration & persistence | **Completed** |
 | **Feature 3** | **System Tray Integration** | `TrayManager`, `tray-menu.ts`, `tray-config.ts`, brand PNG tray icon (`extraResources`), `minimizeToTray`, `startMinimized`, explicit quit bypass, LIFO tray cleanup | **Completed** |
-| **Feature 4** | **Global Keyboard Shortcuts** | `ShortcutManager`, migration `002`, Zod accelerator validation, runtime replace with rollback, conflict reporting, Settings UI capture/status, LIFO cleanup | **Completed (Pending Approval)** |
+| **Feature 4** | **Global Keyboard Shortcuts** | `ShortcutManager`, migration `002`, Zod accelerator validation, runtime replace with rollback, conflict reporting, Settings UI capture/status, LIFO cleanup | **Completed** |
+| **Feature 5** | **Floating Voice Widget** | Separate frameless `BrowserWindow`, `FloatingWidgetManager`, display-bounds positioning, migration `003` position persistence, tray/shortcut integration, theme sync | **Completed (Pending Approval)** |
 | Phase 1 | Local Database & Settings | SQLite (`better-sqlite3`), migration runner, repository layer, persistent settings IPC & UI | Pending |
 | Phase 2 | Microphone & Audio Management | Device enumeration, permission handling, audio capture pipeline, live level meter | Pending |
 | Phase 3 | Global Shortcuts, System Tray & Floating Widget | Configurable global hotkeys, Windows tray icon, always-on-top recording widget | Pending |

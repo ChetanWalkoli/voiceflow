@@ -45,6 +45,12 @@
 - `AppLifecycle`: verifies LIFO cleanup (`shortcuts` → `window` → `tray` → `ipc` → `database`), startup conflict does not crash app, and `second-instance`/`activate` never re-register shortcuts.
 - Renderer Settings UI: displays current shortcut and status badge, enters capture mode and cancels cleanly, triggers reset default.
 
+### Feature 5 (Floating Voice Widget)
+- Positioning (`floating-widget-positioning.test.ts`): primary bottom-right work-area defaults, valid primary/secondary stored positions, disconnected monitor fallback, partial/full offscreen/NaN rejection, clamping.
+- `FloatingWidgetManager`: secure BrowserWindow options, always-on-top, duplicate prevention, show/hide/toggle/focus/dispose, debounced move persistence, creation failure handling, renderer crash/load failure state (`unavailable`).
+- `AppLifecycle`: LIFO cleanup (`shortcuts` → `floating-widget` → `window` → `tray` → `ipc` → `database`), global shortcut routed to widget.
+- Renderer `FloatingWidget`: ready state, shortcut hint, hide/open-main actions, live theme sync via `onThemeChanged`, no recording/microphone UI.
+
 > Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 
 ## 3. Acceptance Criteria Rules

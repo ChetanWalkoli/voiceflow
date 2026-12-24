@@ -121,6 +121,19 @@ Global shortcut registration belongs strictly to Electron's main process under `
   - `shortcuts:update` (persists to SQLite **only** when registration succeeds or when disabling)
   - `shortcuts:reset`
 
-## 5. Native Integration Boundaries
+## 5. Floating Voice Widget (Feature 5)
+
+The floating voice widget is a **separate frameless Electron `BrowserWindow`** managed exclusively by the main process under `src/main/windows/`:
+
+- **`floating-widget-config.ts`:** `320 × 124` compact window, `frame: false`, `resizable: false`, `skipTaskbar: true`, `alwaysOnTop: true` (`'floating'` level), `show: false`, and full security isolation (`contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `webSecurity: true`, CSP, navigation guards).
+- **`floating-widget-positioning.ts`:** Pure positioning helpers using Electron `screen` workArea bounds. First launch positions near bottom-right of primary work area (`20px` margin). Stored coordinates are validated against all active displays; disconnected/offscreen monitors safely fall back to primary work area.
+- **`floating-widget-manager.ts` (`FloatingWidgetManager`):** Owns `create()`, `show()`, `hide()`, `toggle()`, `focus()`, `destroy()`, `dispose()`, debounced position persistence (`400ms`), theme change notifications (`widget:theme-changed`), and load/crash failure handling.
+- **Dedicated renderer entry:** `src/renderer/widget.html` + `src/renderer/widget-main.tsx` configured as a second Rollup input in `electron.vite.config.ts`.
+- **States:** `idle`, `ready`, `unavailable` (no `recording`/`transcribing`/`processing` states exist yet).
+- **Integration:** Global activation shortcut calls `widgetManager.show()` (falling back to main window if widget creation fails). Tray menu keeps a single icon with `Open Voiceflow AI`, `Show/Hide Floating Widget`, separator, and `Quit Voiceflow AI`.
+- **IPC channels:** `widget:get-status`, `widget:hide`, `widget:open-main`, plus allowlisted main→renderer push `widget:theme-changed`.
+- **Shutdown LIFO order:** **`shortcuts` → `floating-widget` → `window-manager` → `tray` → `ipc-handlers` → `database`**.
+
+## 6. Native Integration Boundaries
 
 All future Windows-specific APIs (global shortcuts, clipboard/keyboard insertion, tray, microphone access, `whisper.cpp` child process) must reside inside `apps/desktop/src/main/features/` behind TypeScript interfaces so they can be mocked in unit tests without coupling to Electron or Windows OS handles.
