@@ -154,6 +154,7 @@ export const useAppStore = create<AppState>((set, get) => ({
             partial.selectedMicrophoneId !== undefined
               ? partial.selectedMicrophoneId
               : current.selectedMicrophoneId,
+          speechLanguage: partial.speechLanguage ?? current.speechLanguage,
           updatedAt: current.updatedAt,
         },
         theme: nextTheme,

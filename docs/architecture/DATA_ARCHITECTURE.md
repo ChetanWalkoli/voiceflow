@@ -37,6 +37,7 @@ Engine: `SQLite` via `better-sqlite3` (`^13.2.0`) running exclusively in the Ele
 - Migration 2 (`002-global-shortcut-settings.ts`): Uses `INSERT OR IGNORE` to seed `activationShortcutEnabled` (`true`) and `activationShortcut` (`"CommandOrControl+Shift+Space"`) for existing installations without overwriting user preferences.
 - Migration 3 (`003-floating-widget-position.ts`): Uses `INSERT OR IGNORE` to seed nullable `widgetPositionX` (`null`) and `widgetPositionY` (`null`) coordinates for debounced floating widget position persistence.
 - Migration 4 (`004-microphone-settings.ts`): Uses `INSERT OR IGNORE` to seed nullable `selectedMicrophoneId` (`null` = system default microphone).
+- Migration 5 (`005-speech-language-settings.ts`): Uses `INSERT OR IGNORE` to seed `speechLanguage` (`"en"`). Valid values: `'en'`, `'hi'`, `'multi'` (Nova-3 multilingual / Hinglish beta).
 
 ### Settings Model & Repository
 - Typed contract in `@voiceflow/shared-types` (`AppSettings`, `DEFAULT_APP_SETTINGS`) and runtime Zod validation in `@voiceflow/shared-schemas` (`AppSettingsSchema`, `UpdateAppSettingsRequestSchema`, `AcceleratorSchema`, `MicrophoneIdSchema`).

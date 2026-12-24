@@ -2,11 +2,14 @@ import { ipcMain } from 'electron';
 import { IPC_CHANNELS, type ThemeMode } from '@voiceflow/shared-types';
 import type { SettingsRepository } from '../database/repositories/settings-repository.js';
 import type { ShortcutManager } from '../shortcuts/shortcut-manager.js';
+import type { CredentialManager } from '../services/speech/credential-manager.js';
+import type { SpeechSessionManager } from '../services/speech/speech-session-manager.js';
 import type { FloatingWidgetManager } from '../windows/floating-widget-manager.js';
 import { logger } from '../services/logger.js';
 import { getAppInfo, getAppStatus, handlePing } from './app-handlers.js';
 import { createSettingsIpcHandlers } from './settings-handlers.js';
 import { createShortcutsIpcHandlers } from './shortcuts-handlers.js';
+import { createSpeechIpcHandlers } from './speech-handlers.js';
 import { createWidgetIpcHandlers } from './widget-handlers.js';
 
 let handlersRegistered = false;
@@ -15,6 +18,8 @@ export interface RegisterIpcOptions {
   readonly settingsRepository?: SettingsRepository;
   readonly shortcutManager?: ShortcutManager;
   readonly widgetManager?: FloatingWidgetManager;
+  readonly credentialManager?: CredentialManager;
+  readonly speechSessionManager?: SpeechSessionManager;
   readonly onOpenMainWindow?: () => void;
   readonly onThemeChanged?: (theme: ThemeMode) => void;
 }
@@ -25,13 +30,8 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
     return;
   }
 
-  ipcMain.handle(IPC_CHANNELS.APP_GET_INFO, () => {
-    return getAppInfo();
-  });
-
-  ipcMain.handle(IPC_CHANNELS.APP_GET_STATUS, () => {
-    return getAppStatus();
-  });
+  ipcMain.handle(IPC_CHANNELS.APP_GET_INFO, () => getAppInfo());
+  ipcMain.handle(IPC_CHANNELS.APP_GET_STATUS, () => getAppStatus());
 
   ipcMain.handle(IPC_CHANNELS.APP_PING, (_event, request: unknown) => {
     try {
@@ -124,16 +124,51 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
       options.onOpenMainWindow ?? (() => undefined),
     );
 
-    ipcMain.handle(IPC_CHANNELS.WIDGET_GET_STATUS, () => {
-      return widgetHandlers.getStatus();
+    ipcMain.handle(IPC_CHANNELS.WIDGET_GET_STATUS, () => widgetHandlers.getStatus());
+    ipcMain.handle(IPC_CHANNELS.WIDGET_HIDE, () => widgetHandlers.hide());
+    ipcMain.handle(IPC_CHANNELS.WIDGET_OPEN_MAIN, () => widgetHandlers.openMain());
+  }
+
+  if (options.credentialManager && options.speechSessionManager) {
+    const speechHandlers = createSpeechIpcHandlers(
+      options.credentialManager,
+      options.speechSessionManager,
+    );
+
+    ipcMain.handle(IPC_CHANNELS.SPEECH_GET_CREDENTIAL_STATUS, () =>
+      speechHandlers.getCredentialStatus(),
+    );
+
+    ipcMain.handle(IPC_CHANNELS.SPEECH_SAVE_API_KEY, (_event, rawKey: unknown) => {
+      try {
+        return speechHandlers.saveApiKey(rawKey);
+      } catch (error) {
+        logger.warn('Rejected invalid Deepgram API key save request');
+        throw new Error(
+          error instanceof Error ? error.message : 'Unable to save API key.',
+          { cause: error },
+        );
+      }
     });
 
-    ipcMain.handle(IPC_CHANNELS.WIDGET_HIDE, () => {
-      widgetHandlers.hide();
-    });
+    ipcMain.handle(IPC_CHANNELS.SPEECH_REMOVE_API_KEY, () =>
+      speechHandlers.removeApiKey(),
+    );
 
-    ipcMain.handle(IPC_CHANNELS.WIDGET_OPEN_MAIN, () => {
-      widgetHandlers.openMain();
+    ipcMain.handle(IPC_CHANNELS.SPEECH_VALIDATE_API_KEY, () =>
+      speechHandlers.validateApiKey(),
+    );
+
+    ipcMain.handle(IPC_CHANNELS.SPEECH_GET_STATUS, () => speechHandlers.getStatus());
+
+    ipcMain.handle(IPC_CHANNELS.SPEECH_START_SESSION, (_event, rawRequest: unknown) =>
+      speechHandlers.startSession(rawRequest),
+    );
+
+    ipcMain.handle(IPC_CHANNELS.SPEECH_STOP_SESSION, () => speechHandlers.stopSession());
+
+    ipcMain.on(IPC_CHANNELS.SPEECH_SEND_AUDIO_CHUNK, (_event, rawRequest: unknown) => {
+      speechHandlers.sendAudioChunk(rawRequest);
     });
   }
 
@@ -154,5 +189,13 @@ export function unregisterIpcHandlers(): void {
   ipcMain.removeHandler(IPC_CHANNELS.WIDGET_GET_STATUS);
   ipcMain.removeHandler(IPC_CHANNELS.WIDGET_HIDE);
   ipcMain.removeHandler(IPC_CHANNELS.WIDGET_OPEN_MAIN);
+  ipcMain.removeHandler(IPC_CHANNELS.SPEECH_GET_CREDENTIAL_STATUS);
+  ipcMain.removeHandler(IPC_CHANNELS.SPEECH_SAVE_API_KEY);
+  ipcMain.removeHandler(IPC_CHANNELS.SPEECH_REMOVE_API_KEY);
+  ipcMain.removeHandler(IPC_CHANNELS.SPEECH_VALIDATE_API_KEY);
+  ipcMain.removeHandler(IPC_CHANNELS.SPEECH_GET_STATUS);
+  ipcMain.removeHandler(IPC_CHANNELS.SPEECH_START_SESSION);
+  ipcMain.removeHandler(IPC_CHANNELS.SPEECH_STOP_SESSION);
+  ipcMain.removeAllListeners(IPC_CHANNELS.SPEECH_SEND_AUDIO_CHUNK);
   handlersRegistered = false;
 }

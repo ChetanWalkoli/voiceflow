@@ -10,6 +10,7 @@ import {
   InterfaceLanguageSchema,
   MicrophoneIdSchema,
   SettingsKeySchema,
+  SpeechLanguageSchema,
   ThemeModeSchema,
   UpdateAppSettingsRequestSchema,
   WidgetCoordinateSchema,
@@ -47,6 +48,8 @@ function validateSettingValue<K extends SettingKey>(
       return WidgetCoordinateSchema.nullable().parse(rawValue) as AppSettings[K];
     case 'selectedMicrophoneId':
       return MicrophoneIdSchema.parse(rawValue) as AppSettings[K];
+    case 'speechLanguage':
+      return SpeechLanguageSchema.parse(rawValue) as AppSettings[K];
     case 'launchAtStartup':
     case 'minimizeToTray':
     case 'startMinimized':
@@ -87,6 +90,7 @@ export class SettingsRepository {
       widgetPositionX: number | null;
       widgetPositionY: number | null;
       selectedMicrophoneId: string | null;
+      speechLanguage: AppSettings['speechLanguage'];
     } = {
       ...DEFAULT_APP_SETTINGS,
     };

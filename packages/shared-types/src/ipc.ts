@@ -5,6 +5,15 @@ import type {
   UpdateShortcutRequest,
   UpdateShortcutResult,
 } from './shortcuts.js';
+import type {
+  DeepgramCredentialStatus,
+  SendAudioChunkRequest,
+  SpeechSessionStatus,
+  StartSpeechSessionRequest,
+  StartSpeechSessionResult,
+  TranscriptSegment,
+  ValidateCredentialResult,
+} from './speech.js';
 
 export const IPC_CHANNELS = {
   APP_GET_INFO: 'app:get-info',
@@ -20,6 +29,16 @@ export const IPC_CHANNELS = {
   WIDGET_HIDE: 'widget:hide',
   WIDGET_OPEN_MAIN: 'widget:open-main',
   WIDGET_THEME_CHANGED: 'widget:theme-changed',
+  SPEECH_GET_CREDENTIAL_STATUS: 'speech:get-credential-status',
+  SPEECH_SAVE_API_KEY: 'speech:save-api-key',
+  SPEECH_REMOVE_API_KEY: 'speech:remove-api-key',
+  SPEECH_VALIDATE_API_KEY: 'speech:validate-api-key',
+  SPEECH_GET_STATUS: 'speech:get-status',
+  SPEECH_START_SESSION: 'speech:start-session',
+  SPEECH_STOP_SESSION: 'speech:stop-session',
+  SPEECH_SEND_AUDIO_CHUNK: 'speech:send-audio-chunk',
+  SPEECH_TRANSCRIPT_EVENT: 'speech:transcript-event',
+  SPEECH_STATUS_EVENT: 'speech:status-event',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -72,5 +91,19 @@ export interface VoiceflowApi {
     hide: () => Promise<void>;
     openMain: () => Promise<void>;
     onThemeChanged: (listener: (theme: ThemeMode) => void) => () => void;
+  };
+  readonly speech: {
+    getCredentialStatus: () => Promise<DeepgramCredentialStatus>;
+    saveApiKey: (apiKey: string) => Promise<DeepgramCredentialStatus>;
+    removeApiKey: () => Promise<DeepgramCredentialStatus>;
+    validateApiKey: () => Promise<ValidateCredentialResult>;
+    getStatus: () => Promise<SpeechSessionStatus>;
+    startSession: (
+      request?: StartSpeechSessionRequest,
+    ) => Promise<StartSpeechSessionResult>;
+    stopSession: () => Promise<SpeechSessionStatus>;
+    sendAudioChunk: (request: SendAudioChunkRequest) => void;
+    onTranscript: (listener: (segment: TranscriptSegment) => void) => () => void;
+    onStatusChanged: (listener: (status: SpeechSessionStatus) => void) => () => void;
   };
 }

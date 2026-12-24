@@ -75,6 +75,7 @@ function installMockBridge() {
             partial.selectedMicrophoneId !== undefined
               ? partial.selectedMicrophoneId
               : persistedSettings.selectedMicrophoneId,
+          speechLanguage: partial.speechLanguage ?? persistedSettings.speechLanguage,
           updatedAt: new Date().toISOString(),
         };
         return { ...persistedSettings };
@@ -126,17 +127,38 @@ function installMockBridge() {
         };
       }),
     },
-    widget: {
-      getStatus: vi.fn().mockResolvedValue({
-        visible: false,
-        state: 'idle',
-        error: null,
-      }),
-      hide: vi.fn().mockResolvedValue(undefined),
-      openMain: vi.fn().mockResolvedValue(undefined),
-      onThemeChanged: vi.fn(() => () => undefined),
-    },
-  };
+      widget: {
+        getStatus: vi.fn().mockResolvedValue({
+          visible: false,
+          state: 'idle',
+          error: null,
+        }),
+        hide: vi.fn().mockResolvedValue(undefined),
+        openMain: vi.fn().mockResolvedValue(undefined),
+        onThemeChanged: vi.fn(() => () => undefined),
+      },
+      speech: {
+        getCredentialStatus: vi.fn().mockResolvedValue({
+          configured: false,
+          encryptionAvailable: true,
+        }),
+        saveApiKey: vi.fn(),
+        removeApiKey: vi.fn(),
+        validateApiKey: vi.fn(),
+        getStatus: vi.fn().mockResolvedValue({
+          state: 'idle',
+          sessionId: null,
+          language: 'en',
+          error: null,
+          queuedBytes: 0,
+        }),
+        startSession: vi.fn(),
+        stopSession: vi.fn(),
+        sendAudioChunk: vi.fn(),
+        onTranscript: vi.fn(() => () => undefined),
+        onStatusChanged: vi.fn(() => () => undefined),
+      },
+    };
 
   Object.defineProperty(window, 'voiceflow', {
     value: mockApi,

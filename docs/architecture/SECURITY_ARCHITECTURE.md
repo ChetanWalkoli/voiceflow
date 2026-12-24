@@ -33,11 +33,13 @@ Every `BrowserWindow` is configured with:
 - Error messages returned over IPC avoid leaking internal stack traces or filesystem paths.
 - Preload validates responses before returning them to the renderer.
 
-## 4. API Key & Secret Protection (Future Phases)
+## 4. API Key & Secret Protection (Feature 7 — BYOK)
 
-- Provider API keys (Google Gemini, Deepgram) must **never** be bundled into the desktop renderer or committed to Git.
-- Cloud AI requests route through the backend API (`apps/api`, Phase 7+), which holds secrets server-side.
-- If a future feature requires storing user-supplied tokens locally on Windows, use Electron `safeStorage` (Windows DPAPI) in the main process only.
+- Provider API keys (Deepgram) must **never** be bundled into the desktop renderer, Vite `VITE_*` variables, SQLite plaintext fields, logs, or committed to Git.
+- For the current desktop development stage, **Feature 7 implements BYOK (Bring Your Own Key)** encrypted exclusively inside Electron's main process using `safeStorage` (Windows DPAPI) and stored at `<userData>/secrets/deepgram.enc` (`0o600` mode).
+- If `safeStorage.isEncryptionAvailable()` is `false`, saving fails with an explicit error and **never** falls back to plaintext.
+- Saved keys are never returned to the renderer; only `{ configured, encryptionAvailable }` status is exposed.
+- Future production architecture will route cloud AI/STT requests through an authenticated backend (`apps/api`) issuing short-lived provider credentials.
 - `.env` files are excluded via `.gitignore`. Only `.env.example` templates with placeholder names may be committed.
 
 ## 5. Local Data Protection

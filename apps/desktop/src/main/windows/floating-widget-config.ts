@@ -1,8 +1,8 @@
 import type { BrowserWindowConstructorOptions } from 'electron';
 
 export const FLOATING_WIDGET_DIMENSIONS = {
-  width: 320,
-  height: 124,
+  width: 340,
+  height: 228,
   margin: 20,
 } as const;
 

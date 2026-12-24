@@ -14,6 +14,8 @@ import {
 import { applyMediaPermissionPolicy } from '../security/media-permissions.js';
 import { applyContentSecurityPolicy } from '../security/web-security.js';
 import { logger } from '../services/logger.js';
+import { CredentialManager } from '../services/speech/credential-manager.js';
+import { SpeechSessionManager } from '../services/speech/speech-session-manager.js';
 import { ShortcutManager } from '../shortcuts/shortcut-manager.js';
 import { TrayManager } from '../tray/tray-manager.js';
 import { FloatingWidgetManager } from '../windows/floating-widget-manager.js';
@@ -166,6 +168,18 @@ export class AppLifecycle {
     const settingsRepository = new SettingsRepository(db);
     this.settingsReader = settingsRepository;
 
+    const credentialManager = new CredentialManager();
+    const speechSessionManager = new SpeechSessionManager({
+      credentialManager,
+      getDefaultLanguage: () => {
+        try {
+          return settingsRepository.get('speechLanguage');
+        } catch {
+          return 'en';
+        }
+      },
+    });
+
     const widgetManager = this.deps.createWidgetManager({
       getSavedPosition: () => this.readSavedWidgetPosition(),
       onPositionCommitted: (position) => {
@@ -183,6 +197,15 @@ export class AppLifecycle {
       },
     });
 
+    speechSessionManager.setEventListeners({
+      onTranscript: (segment) => {
+        widgetManager.sendSpeechTranscript?.(segment);
+      },
+      onStatusChanged: (status) => {
+        widgetManager.sendSpeechStatus?.(status);
+      },
+    });
+
     const shortcutManager = this.deps.createShortcutManager({
       onActivate: () => {
         const shown = widgetManager.show();
@@ -196,6 +219,8 @@ export class AppLifecycle {
       settingsRepository,
       shortcutManager,
       widgetManager,
+      credentialManager,
+      speechSessionManager,
       onOpenMainWindow: () => {
         this.deps.windowManager.focusOrCreateMainWindow();
       },
@@ -276,6 +301,9 @@ export class AppLifecycle {
     }
     this.deps.cleanupManager.register('shortcuts', () => {
       shortcutManager.dispose();
+    });
+    this.deps.cleanupManager.register('speech-session', () => {
+      speechSessionManager.dispose();
     });
   }
 

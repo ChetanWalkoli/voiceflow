@@ -1,6 +1,7 @@
 import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
 import { useAppStore } from '../../stores/use-app-store';
+import { DeepgramSection } from './DeepgramSection';
 import { GlobalShortcutSection } from './GlobalShortcutSection';
 import { MicrophoneSection } from './MicrophoneSection';
 import type { InterfaceLanguage, ThemeMode } from '@voiceflow/shared-types';
@@ -65,6 +66,8 @@ export function SettingsPage() {
       <GlobalShortcutSection />
 
       <MicrophoneSection />
+
+      <DeepgramSection />
 
       <Card title="General Preferences">
         <p className="card-body">
@@ -143,11 +146,12 @@ export function SettingsPage() {
         </div>
       </Card>
 
-      <Card title="AI & Transcription Providers">
+      <Card title="Offline Speech & AI Intelligence">
         <Badge variant="neutral">Coming in Future Features</Badge>
         <p className="card-body" style={{ marginTop: 10 }}>
-          Deepgram cloud speech recognition, offline whisper.cpp configuration, and Gemini
-          writing preferences will appear here as each feature is implemented.
+          Offline whisper.cpp transcription, Gemini writing assistance, transcription
+          history, and system-wide text insertion will appear here as each feature is
+          implemented.
         </p>
       </Card>
     </>

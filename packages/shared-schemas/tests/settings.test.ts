@@ -17,6 +17,7 @@ describe('@voiceflow/shared-schemas settings', () => {
       widgetPositionX: null,
       widgetPositionY: null,
       selectedMicrophoneId: null,
+      speechLanguage: 'en',
       updatedAt: new Date().toISOString(),
     });
     expect(result.success).toBe(true);

@@ -33,3 +33,17 @@ export {
   ShortcutStatusSchema,
   UpdateShortcutRequestSchema,
 } from './shortcuts.js';
+
+export {
+  ApiKeyInputSchema,
+  DeepgramCredentialStatusSchema,
+  MAX_AUDIO_CHUNK_BYTES,
+  SendAudioChunkRequestSchema,
+  SpeechLanguageSchema,
+  SpeechSessionStateSchema,
+  SpeechSessionStatusSchema,
+  StartSpeechSessionRequestSchema,
+  StartSpeechSessionResultSchema,
+  TranscriptSegmentSchema,
+  ValidateCredentialResultSchema,
+} from './speech.js';

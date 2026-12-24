@@ -2,23 +2,35 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import {
   IPC_CHANNELS,
   type PingRequest,
+  type SendAudioChunkRequest,
+  type SpeechSessionStatus,
+  type StartSpeechSessionRequest,
   type ThemeMode,
+  type TranscriptSegment,
   type UpdateAppSettingsRequest,
   type UpdateShortcutRequest,
   type VoiceflowApi,
 } from '@voiceflow/shared-types';
 import {
+  ApiKeyInputSchema,
   AppInfoSchema,
   AppSettingsSchema,
   AppStatusSchema,
+  DeepgramCredentialStatusSchema,
   FloatingWidgetStatusSchema,
   PingRequestSchema,
   PingResponseSchema,
+  SendAudioChunkRequestSchema,
   ShortcutStatusSchema,
+  SpeechSessionStatusSchema,
+  StartSpeechSessionRequestSchema,
+  StartSpeechSessionResultSchema,
   ThemeModeSchema,
+  TranscriptSegmentSchema,
   UpdateAppSettingsRequestSchema,
   UpdateShortcutRequestSchema,
   UpdateShortcutResultSchema,
+  ValidateCredentialResultSchema,
 } from '@voiceflow/shared-schemas';
 
 const voiceflowApi: VoiceflowApi = {
@@ -97,6 +109,83 @@ const voiceflowApi: VoiceflowApi = {
       ipcRenderer.on(IPC_CHANNELS.WIDGET_THEME_CHANGED, handler);
       return () => {
         ipcRenderer.removeListener(IPC_CHANNELS.WIDGET_THEME_CHANGED, handler);
+      };
+    },
+  },
+  speech: {
+    getCredentialStatus: async () => {
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.SPEECH_GET_CREDENTIAL_STATUS,
+      );
+      return DeepgramCredentialStatusSchema.parse(result);
+    },
+    saveApiKey: async (apiKey: string) => {
+      const validatedKey = ApiKeyInputSchema.parse(apiKey);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.SPEECH_SAVE_API_KEY,
+        validatedKey,
+      );
+      return DeepgramCredentialStatusSchema.parse(result);
+    },
+    removeApiKey: async () => {
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.SPEECH_REMOVE_API_KEY,
+      );
+      return DeepgramCredentialStatusSchema.parse(result);
+    },
+    validateApiKey: async () => {
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.SPEECH_VALIDATE_API_KEY,
+      );
+      return ValidateCredentialResultSchema.parse(result);
+    },
+    getStatus: async () => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.SPEECH_GET_STATUS);
+      return SpeechSessionStatusSchema.parse(result);
+    },
+    startSession: async (request?: StartSpeechSessionRequest) => {
+      const validated =
+        request === undefined
+          ? {}
+          : StartSpeechSessionRequestSchema.parse(request);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.SPEECH_START_SESSION,
+        validated,
+      );
+      return StartSpeechSessionResultSchema.parse(result);
+    },
+    stopSession: async () => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.SPEECH_STOP_SESSION);
+      return SpeechSessionStatusSchema.parse(result);
+    },
+    sendAudioChunk: (request: SendAudioChunkRequest) => {
+      const parsed = SendAudioChunkRequestSchema.safeParse(request);
+      if (parsed.success) {
+        ipcRenderer.send(IPC_CHANNELS.SPEECH_SEND_AUDIO_CHUNK, parsed.data);
+      }
+    },
+    onTranscript: (listener: (segment: TranscriptSegment) => void) => {
+      const handler = (_event: IpcRendererEvent, rawSegment: unknown) => {
+        const parsed = TranscriptSegmentSchema.safeParse(rawSegment);
+        if (parsed.success) {
+          listener(parsed.data);
+        }
+      };
+      ipcRenderer.on(IPC_CHANNELS.SPEECH_TRANSCRIPT_EVENT, handler);
+      return () => {
+        ipcRenderer.removeListener(IPC_CHANNELS.SPEECH_TRANSCRIPT_EVENT, handler);
+      };
+    },
+    onStatusChanged: (listener: (status: SpeechSessionStatus) => void) => {
+      const handler = (_event: IpcRendererEvent, rawStatus: unknown) => {
+        const parsed = SpeechSessionStatusSchema.safeParse(rawStatus);
+        if (parsed.success) {
+          listener(parsed.data);
+        }
+      };
+      ipcRenderer.on(IPC_CHANNELS.SPEECH_STATUS_EVENT, handler);
+      return () => {
+        ipcRenderer.removeListener(IPC_CHANNELS.SPEECH_STATUS_EVENT, handler);
       };
     },
   },

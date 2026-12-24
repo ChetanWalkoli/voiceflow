@@ -111,6 +111,8 @@ function createMockWidgetManager(showOk = true) {
     hide: vi.fn(),
     isVisible: vi.fn(() => false),
     notifyThemeChanged: vi.fn(),
+    sendSpeechTranscript: vi.fn(),
+    sendSpeechStatus: vi.fn(),
     ensureWithinDisplayBounds: vi.fn(),
     getStatus: vi.fn(() => ({ visible: false, state: 'idle' as const, error: null })),
     dispose: vi.fn(),

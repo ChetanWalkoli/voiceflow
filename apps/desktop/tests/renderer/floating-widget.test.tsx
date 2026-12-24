@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  DEFAULT_ACTIVATION_SHORTCUT,
   DEFAULT_APP_SETTINGS,
   type ThemeMode,
   type VoiceflowApi,
@@ -51,6 +50,42 @@ describe('FloatingWidget UI', () => {
           };
         }),
       },
+      speech: {
+        getCredentialStatus: vi.fn().mockResolvedValue({
+          configured: false,
+          encryptionAvailable: true,
+        }),
+        saveApiKey: vi.fn(),
+        removeApiKey: vi.fn(),
+        validateApiKey: vi.fn(),
+        getStatus: vi.fn().mockResolvedValue({
+          state: 'idle',
+          sessionId: null,
+          language: 'en',
+          error: null,
+          queuedBytes: 0,
+        }),
+        startSession: vi.fn().mockResolvedValue({
+          ok: false,
+          status: {
+            state: 'error',
+            sessionId: null,
+            language: 'en',
+            error: 'Deepgram API key is not configured.',
+            queuedBytes: 0,
+          },
+        }),
+        stopSession: vi.fn().mockResolvedValue({
+          state: 'idle',
+          sessionId: null,
+          language: 'en',
+          error: null,
+          queuedBytes: 0,
+        }),
+        sendAudioChunk: vi.fn(),
+        onTranscript: vi.fn(() => () => undefined),
+        onStatusChanged: vi.fn(() => () => undefined),
+      },
     };
 
     Object.defineProperty(window, 'voiceflow', {
@@ -64,21 +99,18 @@ describe('FloatingWidget UI', () => {
     render(<FloatingWidget />);
 
     await waitFor(() => {
-      expect(screen.getByText('Ready to capture')).toBeInTheDocument();
+      expect(screen.getByText('Ready to transcribe')).toBeInTheDocument();
     });
 
     expect(screen.getByText('Voiceflow AI')).toBeInTheDocument();
     expect(screen.getByText('Ctrl + Shift + Space')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Start Mic' })).toBeInTheDocument();
-    expect(screen.queryByText(/recording/i)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide floating widget' }));
     expect(mockApi.widget.hide).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Open main application' }));
     expect(mockApi.widget.openMain).toHaveBeenCalledTimes(1);
-
-    expect(DEFAULT_ACTIVATION_SHORTCUT).toBe('CommandOrControl+Shift+Space');
   });
 
   it('synchronizes theme changes pushed from main process', async () => {

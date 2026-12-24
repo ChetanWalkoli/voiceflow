@@ -10,7 +10,8 @@ Features are delivered strictly one phase at a time, with independent verificati
 | **Feature 3** | **System Tray Integration** | `TrayManager`, `tray-menu.ts`, `tray-config.ts`, brand PNG tray icon (`extraResources`), `minimizeToTray`, `startMinimized`, explicit quit bypass, LIFO tray cleanup | **Completed** |
 | **Feature 4** | **Global Keyboard Shortcuts** | `ShortcutManager`, migration `002`, Zod accelerator validation, runtime replace with rollback, conflict reporting, Settings UI capture/status, LIFO cleanup | **Completed** |
 | **Feature 5** | **Floating Voice Widget** | Separate frameless `BrowserWindow`, `FloatingWidgetManager`, display-bounds positioning, migration `003` position persistence, tray/shortcut integration, theme sync | **Completed** |
-| **Feature 6** | **Microphone & Audio Engine** | Strict audio-only permission policy, `AudioEngine` (`16kHz` mono PCM16 chunks + RMS level), migration `004`, Settings microphone selector, widget capture controls | **Completed (Pending Approval)** |
+| **Feature 6** | **Microphone & Audio Engine** | Strict audio-only permission policy, `AudioEngine` (`16kHz` mono PCM16 chunks + RMS level), migration `004`, Settings microphone selector, widget capture controls | **Completed** |
+| **Feature 7** | **Deepgram Cloud Speech-to-Text** | BYOK `safeStorage` `CredentialManager`, `DeepgramProvider` (`nova-3` WebSocket), `SpeechSessionManager`, bounded backpressure, live interim/final transcript UI, migration `005` | **Completed (Pending Approval)** |
 | Phase 1 | Local Database & Settings | SQLite (`better-sqlite3`), migration runner, repository layer, persistent settings IPC & UI | Pending |
 | Phase 2 | Microphone & Audio Management | Device enumeration, permission handling, audio capture pipeline, live level meter | Pending |
 | Phase 3 | Global Shortcuts, System Tray & Floating Widget | Configurable global hotkeys, Windows tray icon, always-on-top recording widget | Pending |

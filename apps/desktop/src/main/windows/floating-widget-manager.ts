@@ -4,7 +4,9 @@ import {
   IPC_CHANNELS,
   type FloatingWidgetState,
   type FloatingWidgetStatus,
+  type SpeechSessionStatus,
   type ThemeMode,
+  type TranscriptSegment,
   type WidgetPosition,
 } from '@voiceflow/shared-types';
 import { attachNavigationGuards } from '../security/web-security.js';
@@ -211,6 +213,26 @@ export class FloatingWidgetManager {
       !this.window.webContents.isDestroyed()
     ) {
       this.window.webContents.send(IPC_CHANNELS.WIDGET_THEME_CHANGED, theme);
+    }
+  }
+
+  sendSpeechTranscript(segment: TranscriptSegment): void {
+    if (
+      this.window &&
+      !this.window.isDestroyed() &&
+      !this.window.webContents.isDestroyed()
+    ) {
+      this.window.webContents.send(IPC_CHANNELS.SPEECH_TRANSCRIPT_EVENT, segment);
+    }
+  }
+
+  sendSpeechStatus(status: SpeechSessionStatus): void {
+    if (
+      this.window &&
+      !this.window.isDestroyed() &&
+      !this.window.webContents.isDestroyed()
+    ) {
+      this.window.webContents.send(IPC_CHANNELS.SPEECH_STATUS_EVENT, status);
     }
   }
 

@@ -38,4 +38,16 @@ export type {
   UpdateShortcutResult,
 } from './shortcuts.js';
 
+export type {
+  DeepgramCredentialStatus,
+  SendAudioChunkRequest,
+  SpeechLanguage,
+  SpeechSessionState,
+  SpeechSessionStatus,
+  StartSpeechSessionRequest,
+  StartSpeechSessionResult,
+  TranscriptSegment,
+  ValidateCredentialResult,
+} from './speech.js';
+
 export type { AppRoute } from './ui.js';

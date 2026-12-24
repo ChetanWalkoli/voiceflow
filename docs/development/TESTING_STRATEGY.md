@@ -56,6 +56,12 @@
 - Audio format (`audio-format.test.ts`): `48kHz` → `16kHz` mono downsampling, Float32 → Int16 PCM clamping, normalized RMS level computation.
 - `AudioEngine` (`audio-engine.test.ts`): permission grant (probe tracks stopped), denied permission mapping, `audioinput` enumeration, live capture chunk/level emission, resource cleanup on stop.
 
+### Feature 7 (Deepgram Cloud Speech-to-Text)
+- `CredentialManager`: encrypt/decrypt/remove with fake `safeStorage`, refuses plaintext when encryption unavailable, rejects short keys.
+- Deepgram config & parser: `nova-3` `linear16` `16kHz` mono URL, `Token` auth header, `Results` (interim/final/`speech_final`), `Metadata`, `Error`, malformed JSON.
+- `SpeechSessionManager`: missing API key error, ordered chunk streaming, duplicate start/sequence rejection, bounded backpressure overflow, `validateApiKey` (200/401), finalize on stop.
+- Renderer `FloatingWidget`: transcript area, interim/final separation, clear action, theme sync.
+
 > Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 
 ## 3. Acceptance Criteria Rules

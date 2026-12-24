@@ -4,13 +4,14 @@ import {
   type AudioCaptureState,
   type FloatingWidgetState,
   type ResolvedTheme,
+  type SpeechLanguage,
+  type SpeechSessionState,
   type ThemeMode,
 } from '@voiceflow/shared-types';
 import { getVoiceflowApi } from '../../lib/ipc-client';
 import { AudioEngine } from '../audio';
 import { formatAcceleratorForDisplay } from '../settings/shortcut-format';
 import { FloatingWidgetHeader } from './FloatingWidgetHeader';
-import { FloatingWidgetStatus } from './FloatingWidgetStatus';
 
 function resolveTheme(mode: ThemeMode): ResolvedTheme {
   if (mode === 'system') {
@@ -27,15 +28,22 @@ export function FloatingWidget() {
     getVoiceflowApi() ? 'ready' : 'unavailable',
   );
   const [captureState, setCaptureState] = useState<AudioCaptureState>('idle');
+  const [speechState, setSpeechState] = useState<SpeechSessionState>('idle');
   const [audioLevel, setAudioLevel] = useState(0);
+  const [finalTranscript, setFinalTranscript] = useState('');
+  const [interimTranscript, setInterimTranscript] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(() =>
     getVoiceflowApi() ? null : 'Desktop IPC bridge unavailable.',
   );
   const [shortcut, setShortcut] = useState<string>(DEFAULT_ACTIVATION_SHORTCUT);
   const [selectedMicId, setSelectedMicId] = useState<string | null>(null);
+  const [speechLanguage, setSpeechLanguage] = useState<SpeechLanguage>('en');
   const [themeMode, setThemeMode] = useState<ThemeMode>('system');
 
   const engineRef = useRef<AudioEngine | null>(null);
+  const sessionIdRef = useRef<string | null>(null);
+  const chunkSeqRef = useRef(0);
+  const seenTranscriptSeqRef = useRef<Set<number>>(new Set());
 
   useEffect(() => {
     const engine = new AudioEngine();
@@ -84,16 +92,22 @@ export function FloatingWidget() {
 
     let cancelled = false;
 
-    void Promise.all([api.settings.getAll(), api.widget.getStatus()])
-      .then(([settings, status]) => {
+    void Promise.all([
+      api.settings.getAll(),
+      api.widget.getStatus(),
+      api.speech.getStatus(),
+    ])
+      .then(([settings, widgetStatus, currentSpeechStatus]) => {
         if (cancelled) {
           return;
         }
         setThemeMode(settings.theme);
         setShortcut(settings.activationShortcut);
         setSelectedMicId(settings.selectedMicrophoneId);
-        setState(status.state === 'idle' ? 'ready' : status.state);
-        setErrorMessage(status.error);
+        setSpeechLanguage(settings.speechLanguage);
+        setState(widgetStatus.state === 'idle' ? 'ready' : widgetStatus.state);
+        setSpeechState(currentSpeechStatus.state);
+        setErrorMessage(widgetStatus.error ?? currentSpeechStatus.error);
       })
       .catch(() => {
         if (cancelled) {
@@ -107,38 +121,125 @@ export function FloatingWidget() {
       setThemeMode(nextTheme);
     });
 
+    const unsubscribeTranscript = api.speech.onTranscript((segment) => {
+      if (segment.sessionId !== sessionIdRef.current) {
+        return;
+      }
+      if (seenTranscriptSeqRef.current.has(segment.sequence)) {
+        return;
+      }
+      seenTranscriptSeqRef.current.add(segment.sequence);
+
+      if (segment.isFinal) {
+        const trimmed = segment.text.trim();
+        if (trimmed) {
+          setFinalTranscript((prev) => (prev ? `${prev} ${trimmed}` : trimmed));
+        }
+        setInterimTranscript('');
+      } else {
+        setInterimTranscript(segment.text);
+      }
+    });
+
+    const unsubscribeSpeechStatus = api.speech.onStatusChanged((status) => {
+      setSpeechState(status.state);
+      if (status.sessionId) {
+        sessionIdRef.current = status.sessionId;
+      } else if (status.state === 'idle' || status.state === 'error') {
+        sessionIdRef.current = null;
+      }
+      if (status.error) {
+        setErrorMessage(status.error);
+      }
+    });
+
     return () => {
       cancelled = true;
       unsubscribeTheme();
+      unsubscribeTranscript();
+      unsubscribeSpeechStatus();
     };
   }, []);
 
-  const handleToggleCapture = () => {
+  const stopAll = async () => {
     const engine = engineRef.current;
-    if (!engine) {
+    if (engine) {
+      await engine.stopCapture();
+    }
+    setAudioLevel(0);
+    setInterimTranscript('');
+    const api = getVoiceflowApi();
+    if (api) {
+      await api.speech.stopSession();
+    }
+    sessionIdRef.current = null;
+  };
+
+  const handleToggleTranscription = () => {
+    const api = getVoiceflowApi();
+    const engine = engineRef.current;
+    if (!api || !engine) {
       return;
     }
 
-    if (captureState === 'capturing') {
-      void engine.stopCapture();
+    if (speechState === 'listening' || captureState === 'capturing') {
+      void stopAll();
       return;
     }
 
-    void engine.startCapture({
-      deviceId: selectedMicId,
-      onLevel: (level) => setAudioLevel(level),
-      onStateChange: (nextState, error) => {
-        setCaptureState(nextState);
-        setErrorMessage(error);
-      },
-    });
+    setErrorMessage(null);
+    setInterimTranscript('');
+    seenTranscriptSeqRef.current.clear();
+    chunkSeqRef.current = 0;
+
+    void (async () => {
+      const started = await api.speech.startSession({ language: speechLanguage });
+      if (!started.ok || !started.status.sessionId) {
+        setErrorMessage(started.status.error ?? 'Unable to connect to Deepgram.');
+        setSpeechState(started.status.state);
+        return;
+      }
+
+      const activeSessionId = started.status.sessionId;
+      sessionIdRef.current = activeSessionId;
+
+      const micOk = await engine.startCapture({
+        deviceId: selectedMicId,
+        onLevel: (level) => setAudioLevel(level),
+        onChunk: (chunk) => {
+          if (sessionIdRef.current !== activeSessionId) {
+            return;
+          }
+          const bytes = new Uint8Array(
+            chunk.data.buffer,
+            chunk.data.byteOffset,
+            chunk.data.byteLength,
+          );
+          api.speech.sendAudioChunk({
+            sessionId: activeSessionId,
+            sequence: chunkSeqRef.current++,
+            data: bytes,
+          });
+        },
+        onStateChange: (nextState, error) => {
+          setCaptureState(nextState);
+          if (nextState === 'error') {
+            setErrorMessage(error);
+            void api.speech.stopSession();
+            sessionIdRef.current = null;
+          }
+        },
+      });
+
+      if (!micOk) {
+        await api.speech.stopSession();
+        sessionIdRef.current = null;
+      }
+    })();
   };
 
   const handleHide = () => {
-    const engine = engineRef.current;
-    if (engine && captureState === 'capturing') {
-      void engine.stopCapture();
-    }
+    void stopAll();
     const api = getVoiceflowApi();
     if (api) {
       void api.widget.hide();
@@ -152,9 +253,25 @@ export function FloatingWidget() {
     }
   };
 
-  const isCapturing = captureState === 'capturing';
-  const isBusy =
-    captureState === 'requesting-permission' || captureState === 'stopping';
+  const isListening = speechState === 'listening' || captureState === 'capturing';
+  const isTransitioning =
+    speechState === 'connecting' ||
+    speechState === 'finalizing' ||
+    captureState === 'requesting-permission' ||
+    captureState === 'stopping';
+
+  const statusLabel =
+    speechState === 'connecting'
+      ? 'Connecting to Deepgram...'
+      : speechState === 'finalizing'
+        ? 'Finalizing transcript...'
+        : isListening
+          ? 'Listening'
+          : speechState === 'error' || captureState === 'error'
+            ? 'Error'
+            : 'Ready to transcribe';
+
+  const levelPct = Math.round(Math.max(0, Math.min(1, audioLevel)) * 100);
 
   return (
     <div className="floating-widget" aria-label="Voiceflow AI Floating Widget">
@@ -163,24 +280,73 @@ export function FloatingWidget() {
         onOpenMain={handleOpenMain}
         onHide={handleHide}
       />
-      <FloatingWidgetStatus
-        state={state}
-        captureState={captureState}
-        audioLevel={audioLevel}
-        errorMessage={errorMessage}
-      />
-      <footer className="widget-footer">
-        <span className="widget-shortcut">
-          {formatAcceleratorForDisplay(shortcut)}
+
+      <div className="widget-status-bar">
+        <span className="widget-status-label" role="status" aria-live="polite">
+          {statusLabel}
         </span>
-        <button
-          type="button"
-          className={`widget-capture-button ${isCapturing ? 'widget-capture-button--active' : ''}`}
-          disabled={state === 'unavailable' || isBusy}
-          onClick={handleToggleCapture}
-        >
-          {isCapturing ? 'Stop' : 'Start Mic'}
-        </button>
+        {isListening ? (
+          <div
+            className="widget-level-track widget-level-track--inline"
+            role="progressbar"
+            aria-label="Microphone input level"
+            aria-valuenow={levelPct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div className="widget-level-fill" style={{ width: `${levelPct}%` }} />
+          </div>
+        ) : null}
+      </div>
+
+      <div className="widget-transcript" aria-label="Live transcript">
+        {finalTranscript || interimTranscript ? (
+          <p className="widget-transcript-text">
+            <span>{finalTranscript}</span>
+            {interimTranscript ? (
+              <span className="widget-transcript-interim">
+                {finalTranscript ? ' ' : ''}
+                {interimTranscript}
+              </span>
+            ) : null}
+          </p>
+        ) : (
+          <p className="widget-transcript-placeholder">
+            Click Start Mic to stream audio to Deepgram.
+          </p>
+        )}
+      </div>
+
+      {errorMessage ? (
+        <p className="widget-error-text" role="alert">
+          {errorMessage}
+        </p>
+      ) : null}
+
+      <footer className="widget-footer">
+        <span className="widget-shortcut">{formatAcceleratorForDisplay(shortcut)}</span>
+        <div className="widget-footer-actions">
+          {finalTranscript ? (
+            <button
+              type="button"
+              className="widget-open-link"
+              onClick={() => {
+                setFinalTranscript('');
+                setInterimTranscript('');
+              }}
+            >
+              Clear
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={`widget-capture-button ${isListening ? 'widget-capture-button--active' : ''}`}
+            disabled={state === 'unavailable' || isTransitioning}
+            onClick={handleToggleTranscription}
+          >
+            {isListening ? 'Stop' : 'Start Mic'}
+          </button>
+        </div>
       </footer>
     </div>
   );

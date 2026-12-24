@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Current Phase | Feature 6 — Microphone & Audio Engine |
-| Status | Completed (Pending Approval & Git Commit/Push Permission) |
+| Current Phase | Feature 7 — Deepgram Cloud Speech-to-Text |
+| Status | Completed (Pending Manual Windows Testing & Git Approval) |
 | Last Verified Date | 2026-12-23 |
 | Node.js Version | v26.12.0 |
 | pnpm Version | v12.5.1 |

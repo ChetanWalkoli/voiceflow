@@ -1,3 +1,5 @@
+import type { SpeechLanguage } from './speech.js';
+
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 export type ResolvedTheme = 'light' | 'dark';
@@ -17,6 +19,7 @@ export interface AppSettings {
   readonly widgetPositionX: number | null;
   readonly widgetPositionY: number | null;
   readonly selectedMicrophoneId: string | null;
+  readonly speechLanguage: SpeechLanguage;
   readonly updatedAt: string;
 }
 
@@ -31,6 +34,7 @@ export interface UpdateAppSettingsRequest {
   readonly widgetPositionX?: number | null | undefined;
   readonly widgetPositionY?: number | null | undefined;
   readonly selectedMicrophoneId?: string | null | undefined;
+  readonly speechLanguage?: SpeechLanguage | undefined;
 }
 
 export const DEFAULT_APP_SETTINGS: Omit<AppSettings, 'updatedAt'> = {
@@ -44,4 +48,5 @@ export const DEFAULT_APP_SETTINGS: Omit<AppSettings, 'updatedAt'> = {
   widgetPositionX: null,
   widgetPositionY: null,
   selectedMicrophoneId: null,
+  speechLanguage: 'en',
 } as const;

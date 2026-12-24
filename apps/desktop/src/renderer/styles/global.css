@@ -377,3 +377,9 @@ button:focus-visible {
   font-size: 12px;
   color: var(--color-status-error-text);
 }
+
+.settings-ok-text {
+  margin: var(--space-3) 0 0;
+  font-size: 12px;
+  color: var(--color-status-ok-text);
+}
