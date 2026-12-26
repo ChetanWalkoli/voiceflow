@@ -13,11 +13,15 @@ export function isTrustedRendererOrigin(
     return true;
   }
 
-  if (allowedDevOrigin && requestingOrigin === allowedDevOrigin) {
-    return true;
+  if (!allowedDevOrigin) {
+    return false;
   }
 
-  return false;
+  try {
+    return new URL(requestingOrigin).origin === new URL(allowedDevOrigin).origin;
+  } catch {
+    return false;
+  }
 }
 
 export function isAudioOnlyMediaRequest(

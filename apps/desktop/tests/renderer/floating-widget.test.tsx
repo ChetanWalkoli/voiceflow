@@ -136,4 +136,37 @@ describe('FloatingWidget UI', () => {
       expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     });
   });
+
+  it('handles unavailable IPC bridge gracefully and disables Start Mic', () => {
+    Object.defineProperty(window, 'voiceflow', {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
+
+    render(<FloatingWidget />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Desktop IPC bridge unavailable.');
+    expect(screen.getByRole('button', { name: 'Start Mic' })).toBeDisabled();
+  });
+
+  it('requests widget, speech, and insertion status and wires Start Mic', async () => {
+    render(<FloatingWidget />);
+
+    await waitFor(() => {
+      expect(mockApi.widget.getStatus).toHaveBeenCalledTimes(1);
+      expect(mockApi.speech.getStatus).toHaveBeenCalledTimes(1);
+      expect(mockApi.insertion.getStatus).toHaveBeenCalledTimes(1);
+      expect(mockApi.speech.onTranscript).toHaveBeenCalledTimes(1);
+      expect(mockApi.insertion.onStatusChanged).toHaveBeenCalledTimes(1);
+    });
+
+    const startBtn = screen.getByRole('button', { name: 'Start Mic' });
+    expect(startBtn).toBeEnabled();
+    fireEvent.click(startBtn);
+
+    await waitFor(() => {
+      expect(mockApi.speech.startSession).toHaveBeenCalledWith({ language: 'en' });
+    });
+  });
 });

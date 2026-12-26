@@ -1,4 +1,6 @@
 import { EventEmitter } from 'node:events';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { BrowserWindow } from 'electron';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildFloatingWidgetWindowOptions } from '../../src/main/windows/floating-widget-config.js';
@@ -192,5 +194,23 @@ describe('FloatingWidgetManager', () => {
 
     expect(manager.getStatus().state).toBe('unavailable');
     expect(manager.getStatus().error).toBeTruthy();
+  });
+
+  it('passes preload path to BrowserWindow and preload bundle stays sandbox-safe', () => {
+    const options = buildFloatingWidgetWindowOptions('/preload/index.cjs', {
+      x: 100,
+      y: 200,
+    });
+    expect(options.webPreferences?.preload).toBe('/preload/index.cjs');
+
+    const builtPreloadPath = resolve(process.cwd(), 'out/preload/index.cjs');
+    if (existsSync(builtPreloadPath)) {
+      const bundle = readFileSync(builtPreloadPath, 'utf8');
+      const requires = Array.from(bundle.matchAll(/require\((["'])(.*?)\1\)/g)).map(
+        (match) => match[2],
+      );
+      expect(requires.length).toBeGreaterThan(0);
+      expect(new Set(requires)).toEqual(new Set(['electron']));
+    }
   });
 });
