@@ -58,7 +58,17 @@ Engine: `SQLite` via `better-sqlite3` (`^13.2.0`) running exclusively in the Ele
 
 Renderer access pattern:
 - Renderer never touches SQLite directly.
-- All reads/writes cross typed IPC channels (`settings:get-all`, `settings:update`, `settings:reset`) validated with Zod on both preload and main boundaries.
+- All reads/writes cross typed IPC channels (`settings:get-all`, `settings:update`, `settings:reset`, `history:get-page`, `history:search`, `history:get-by-id`, `history:delete`) validated with Zod on both preload and main boundaries.
+
+### Migration 007 — `transcription_history`
+
+Added in Feature 9 (`apps/desktop/src/main/database/migrations/007-transcription-history.ts`):
+
+- Columns: `id TEXT PRIMARY KEY`, `session_id TEXT NOT NULL`, `sequence INTEGER NOT NULL`, `text TEXT NOT NULL`, `language TEXT NOT NULL CHECK (language IN ('en', 'hi', 'multi'))`, `created_at INTEGER NOT NULL`, `updated_at INTEGER NOT NULL`.
+- Constraints: non-empty trimmed `text`, `sequence >= 0`, `UNIQUE (session_id, sequence)` matching `SpeechSessionManager`'s per-session monotonic sequence numbers.
+- Indexes: `idx_transcription_history_created_at (created_at DESC, id DESC)` and `idx_transcription_history_session_id (session_id)`.
+- Search: parameterized case-insensitive `LOWER(text) LIKE LOWER(?) ESCAPE '\'` with escaped `%`, `_`, and `\`.
+- Privacy: stores finalized text only; raw audio, interim transcripts, API keys, and clipboard contents are never stored or logged.
 
 ## 3. Cloud Database — MongoDB (Planned: Future Sync Phase)
 

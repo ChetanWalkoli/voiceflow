@@ -2,9 +2,9 @@
 
 | Field | Value |
 | --- | --- |
-| Current Phase | Feature 8 — System-wide Text Insertion |
+| Current Phase | Feature 9 — Transcription History |
 | Status | Completed (Pending Manual Windows Testing & Git Approval) |
-| Last Verified Date | 2026-12-23 |
+| Last Verified Date | 2026-12-27 |
 | Node.js Version | v26.12.0 |
 | pnpm Version | v12.5.1 |
 

@@ -21,6 +21,16 @@ export type {
   WidgetPosition,
 } from './floating-widget.js';
 
+export {
+  HISTORY_DEFAULTS,
+  type DeleteTranscriptionResult,
+  type TranscriptionHistoryDetail,
+  type TranscriptionHistoryItem,
+  type TranscriptionHistoryPage,
+  type TranscriptionHistoryQuery,
+  type TranscriptionHistorySearchQuery,
+} from './history.js';
+
 export type {
   InsertionState,
   TargetWindowInfo,

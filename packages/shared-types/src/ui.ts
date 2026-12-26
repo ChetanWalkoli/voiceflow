@@ -1,1 +1,1 @@
-export type AppRoute = 'dashboard' | 'settings';
+export type AppRoute = 'dashboard' | 'history' | 'settings';

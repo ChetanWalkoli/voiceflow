@@ -1,4 +1,11 @@
 import type { FloatingWidgetStatus } from './floating-widget.js';
+import type {
+  DeleteTranscriptionResult,
+  TranscriptionHistoryDetail,
+  TranscriptionHistoryPage,
+  TranscriptionHistoryQuery,
+  TranscriptionHistorySearchQuery,
+} from './history.js';
 import type { TextInsertionStatus } from './insertion.js';
 import type { AppSettings, ThemeMode, UpdateAppSettingsRequest } from './settings.js';
 import type {
@@ -44,6 +51,11 @@ export const IPC_CHANNELS = {
   INSERTION_CAPTURE_TARGET: 'insertion:capture-target',
   INSERTION_CLEAR_TARGET: 'insertion:clear-target',
   INSERTION_STATUS_EVENT: 'insertion:status-event',
+  HISTORY_GET_PAGE: 'history:get-page',
+  HISTORY_SEARCH: 'history:search',
+  HISTORY_GET_BY_ID: 'history:get-by-id',
+  HISTORY_DELETE: 'history:delete',
+  HISTORY_UPDATED_EVENT: 'history:updated-event',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -116,5 +128,14 @@ export interface VoiceflowApi {
     captureTarget: () => Promise<TextInsertionStatus>;
     clearTarget: () => Promise<TextInsertionStatus>;
     onStatusChanged: (listener: (status: TextInsertionStatus) => void) => () => void;
+  };
+  readonly history: {
+    getPage: (request?: TranscriptionHistoryQuery) => Promise<TranscriptionHistoryPage>;
+    search: (
+      request: TranscriptionHistorySearchQuery,
+    ) => Promise<TranscriptionHistoryPage>;
+    getById: (request: { readonly id: string }) => Promise<TranscriptionHistoryDetail | null>;
+    delete: (request: { readonly id: string }) => Promise<DeleteTranscriptionResult>;
+    onUpdated: (listener: () => void) => () => void;
   };
 }

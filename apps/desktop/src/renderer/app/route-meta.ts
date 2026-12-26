@@ -6,6 +6,13 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: AppRoute): RouteMeta {
+  if (route === 'history') {
+    return {
+      title: 'Transcription History',
+      description: 'Search, review, copy, and manage locally saved transcriptions.',
+    };
+  }
+
   if (route === 'settings') {
     return {
       title: 'Settings',

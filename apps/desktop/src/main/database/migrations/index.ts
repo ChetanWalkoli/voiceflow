@@ -5,6 +5,7 @@ import { floatingWidgetPositionMigration } from './003-floating-widget-position.
 import { microphoneSettingsMigration } from './004-microphone-settings.js';
 import { speechLanguageSettingsMigration } from './005-speech-language-settings.js';
 import { textInsertionSettingsMigration } from './006-text-insertion-settings.js';
+import { transcriptionHistoryMigration } from './007-transcription-history.js';
 
 export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
   initialSettingsMigration,
@@ -13,4 +14,5 @@ export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
   microphoneSettingsMigration,
   speechLanguageSettingsMigration,
   textInsertionSettingsMigration,
+  transcriptionHistoryMigration,
 ];

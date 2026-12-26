@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron';
 import { IPC_CHANNELS, type ThemeMode } from '@voiceflow/shared-types';
 import type { SettingsRepository } from '../database/repositories/settings-repository.js';
+import type { TranscriptionHistoryService } from '../history/transcription-history-service.js';
 import type { TextInsertionManager } from '../insertion/text-insertion-manager.js';
 import type { ShortcutManager } from '../shortcuts/shortcut-manager.js';
 import type { CredentialManager } from '../services/speech/credential-manager.js';
@@ -8,6 +9,7 @@ import type { SpeechSessionManager } from '../services/speech/speech-session-man
 import type { FloatingWidgetManager } from '../windows/floating-widget-manager.js';
 import { logger } from '../services/logger.js';
 import { getAppInfo, getAppStatus, handlePing } from './app-handlers.js';
+import { createHistoryIpcHandlers } from './history-handlers.js';
 import { createInsertionIpcHandlers } from './insertion-handlers.js';
 import { createSettingsIpcHandlers } from './settings-handlers.js';
 import { createShortcutsIpcHandlers } from './shortcuts-handlers.js';
@@ -23,6 +25,7 @@ export interface RegisterIpcOptions {
   readonly credentialManager?: CredentialManager;
   readonly speechSessionManager?: SpeechSessionManager;
   readonly insertionManager?: TextInsertionManager;
+  readonly historyService?: TranscriptionHistoryService;
   readonly onOpenMainWindow?: () => void;
   readonly onThemeChanged?: (theme: ThemeMode) => void;
 }
@@ -189,6 +192,46 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
     );
   }
 
+  if (options.historyService) {
+    const historyHandlers = createHistoryIpcHandlers(options.historyService);
+
+    ipcMain.handle(IPC_CHANNELS.HISTORY_GET_PAGE, (_event, rawRequest: unknown) => {
+      try {
+        return historyHandlers.getPage(rawRequest);
+      } catch (error) {
+        logger.warn({ err: error }, 'Invalid history:get-page IPC payload rejected');
+        throw new Error('Failed to load transcription history', { cause: error });
+      }
+    });
+
+    ipcMain.handle(IPC_CHANNELS.HISTORY_SEARCH, (_event, rawRequest: unknown) => {
+      try {
+        return historyHandlers.search(rawRequest);
+      } catch (error) {
+        logger.warn({ err: error }, 'Invalid history:search IPC payload rejected');
+        throw new Error('Failed to search transcription history', { cause: error });
+      }
+    });
+
+    ipcMain.handle(IPC_CHANNELS.HISTORY_GET_BY_ID, (_event, rawRequest: unknown) => {
+      try {
+        return historyHandlers.getById(rawRequest);
+      } catch (error) {
+        logger.warn({ err: error }, 'Invalid history:get-by-id IPC payload rejected');
+        throw new Error('Failed to load transcription details', { cause: error });
+      }
+    });
+
+    ipcMain.handle(IPC_CHANNELS.HISTORY_DELETE, (_event, rawRequest: unknown) => {
+      try {
+        return historyHandlers.delete(rawRequest);
+      } catch (error) {
+        logger.warn({ err: error }, 'Invalid history:delete IPC payload rejected');
+        throw new Error('Failed to delete transcription entry', { cause: error });
+      }
+    });
+  }
+
   handlersRegistered = true;
   logger.info('Allowlisted IPC handlers registered');
 }
@@ -217,5 +260,9 @@ export function unregisterIpcHandlers(): void {
   ipcMain.removeHandler(IPC_CHANNELS.INSERTION_GET_STATUS);
   ipcMain.removeHandler(IPC_CHANNELS.INSERTION_CAPTURE_TARGET);
   ipcMain.removeHandler(IPC_CHANNELS.INSERTION_CLEAR_TARGET);
+  ipcMain.removeHandler(IPC_CHANNELS.HISTORY_GET_PAGE);
+  ipcMain.removeHandler(IPC_CHANNELS.HISTORY_SEARCH);
+  ipcMain.removeHandler(IPC_CHANNELS.HISTORY_GET_BY_ID);
+  ipcMain.removeHandler(IPC_CHANNELS.HISTORY_DELETE);
   handlersRegistered = false;
 }

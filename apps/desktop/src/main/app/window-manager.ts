@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { BrowserWindow, type BrowserWindowConstructorOptions } from 'electron';
 import { APP_CONFIG } from '@voiceflow/config/constants';
+import { IPC_CHANNELS } from '@voiceflow/shared-types';
 import { attachNavigationGuards } from '../security/web-security.js';
 import { logger } from '../services/logger.js';
 
@@ -228,6 +229,13 @@ export class WindowManager {
     const window = this.getMainWindow();
     if (window) {
       window.close();
+    }
+  }
+
+  notifyHistoryUpdated(): void {
+    const window = this.getMainWindow();
+    if (window && !window.webContents.isDestroyed()) {
+      window.webContents.send(IPC_CHANNELS.HISTORY_UPDATED_EVENT);
     }
   }
 

@@ -67,6 +67,13 @@
 - `ClipboardManager`: snapshots/writes/restores text/HTML/RTF when unchanged, never clobbers concurrent user edits, clears empty snapshot.
 - `TextInsertionManager`: inserts finalized English, Hindi Unicode, and Hinglish text; rejects interim/empty/duplicate/cancelled segments; respects `autoInsertEnabled: false`; handles UIPI `SendInput` failure cleanly.
 
+### Feature 9 (Transcription History)
+- `packages/shared-schemas/tests/history.test.ts`: strict Zod validation for pagination bounds, search query length, unknown keys, and record IDs.
+- `TranscriptionRepository`: insert/retrieve, newest-first pagination, duplicate `(session_id, sequence)` ignoring, case-insensitive escaped `LIKE` search across English/Hindi/Hinglish, delete and missing record handling.
+- `TranscriptionHistoryService`: finalized-only persistence, skips interim/empty/duplicate segments, tracks session language, swallows DB errors without crashing active transcription.
+- `history-ipc`: validates IPC payloads and delegates to `TranscriptionHistoryService`.
+- `HistoryPage`: loads entries, opens detail view, confirmed delete flow, and empty search results state.
+
 > Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 
 ## 3. Acceptance Criteria Rules

@@ -18,6 +18,19 @@ export {
 } from './floating-widget.js';
 
 export {
+  DeleteTranscriptionResultSchema,
+  HistoryPageNumberSchema,
+  HistoryPageSizeSchema,
+  TranscriptionHistoryDetailSchema,
+  TranscriptionHistoryIdRequestSchema,
+  TranscriptionHistoryIdSchema,
+  TranscriptionHistoryItemSchema,
+  TranscriptionHistoryPageSchema,
+  TranscriptionHistoryQuerySchema,
+  TranscriptionHistorySearchQuerySchema,
+} from './history.js';
+
+export {
   InsertionStateSchema,
   TargetWindowInfoSchema,
   TextInsertionStatusSchema,

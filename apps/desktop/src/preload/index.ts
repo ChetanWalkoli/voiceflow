@@ -7,6 +7,8 @@ import {
   type StartSpeechSessionRequest,
   type TextInsertionStatus,
   type ThemeMode,
+  type TranscriptionHistoryQuery,
+  type TranscriptionHistorySearchQuery,
   type TranscriptSegment,
   type UpdateAppSettingsRequest,
   type UpdateShortcutRequest,
@@ -18,6 +20,7 @@ import {
   AppSettingsSchema,
   AppStatusSchema,
   DeepgramCredentialStatusSchema,
+  DeleteTranscriptionResultSchema,
   FloatingWidgetStatusSchema,
   PingRequestSchema,
   PingResponseSchema,
@@ -28,6 +31,11 @@ import {
   StartSpeechSessionResultSchema,
   TextInsertionStatusSchema,
   ThemeModeSchema,
+  TranscriptionHistoryDetailSchema,
+  TranscriptionHistoryIdRequestSchema,
+  TranscriptionHistoryPageSchema,
+  TranscriptionHistoryQuerySchema,
+  TranscriptionHistorySearchQuerySchema,
   TranscriptSegmentSchema,
   UpdateAppSettingsRequestSchema,
   UpdateShortcutRequestSchema,
@@ -220,6 +228,52 @@ const voiceflowApi: VoiceflowApi = {
       ipcRenderer.on(IPC_CHANNELS.INSERTION_STATUS_EVENT, handler);
       return () => {
         ipcRenderer.removeListener(IPC_CHANNELS.INSERTION_STATUS_EVENT, handler);
+      };
+    },
+  },
+  history: {
+    getPage: async (request?: TranscriptionHistoryQuery) => {
+      const validated =
+        request === undefined
+          ? {}
+          : TranscriptionHistoryQuerySchema.parse(request);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.HISTORY_GET_PAGE,
+        validated,
+      );
+      return TranscriptionHistoryPageSchema.parse(result);
+    },
+    search: async (request: TranscriptionHistorySearchQuery) => {
+      const validated = TranscriptionHistorySearchQuerySchema.parse(request);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.HISTORY_SEARCH,
+        validated,
+      );
+      return TranscriptionHistoryPageSchema.parse(result);
+    },
+    getById: async (request: { readonly id: string }) => {
+      const validated = TranscriptionHistoryIdRequestSchema.parse(request);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.HISTORY_GET_BY_ID,
+        validated,
+      );
+      return result === null ? null : TranscriptionHistoryDetailSchema.parse(result);
+    },
+    delete: async (request: { readonly id: string }) => {
+      const validated = TranscriptionHistoryIdRequestSchema.parse(request);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.HISTORY_DELETE,
+        validated,
+      );
+      return DeleteTranscriptionResultSchema.parse(result);
+    },
+    onUpdated: (listener: () => void) => {
+      const handler = () => {
+        listener();
+      };
+      ipcRenderer.on(IPC_CHANNELS.HISTORY_UPDATED_EVENT, handler);
+      return () => {
+        ipcRenderer.removeListener(IPC_CHANNELS.HISTORY_UPDATED_EVENT, handler);
       };
     },
   },

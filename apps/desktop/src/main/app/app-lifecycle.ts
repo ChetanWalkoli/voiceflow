@@ -6,6 +6,8 @@ import {
 } from '@voiceflow/shared-types';
 import { DatabaseManager } from '../database/database-manager.js';
 import { SettingsRepository } from '../database/repositories/settings-repository.js';
+import { TranscriptionRepository } from '../database/repositories/transcription-repository.js';
+import { TranscriptionHistoryService } from '../history/transcription-history-service.js';
 import { TargetWindowManager } from '../insertion/target-window-manager.js';
 import { TextInsertionManager } from '../insertion/text-insertion-manager.js';
 import { Win32Bridge } from '../insertion/win32-bridge.js';
@@ -171,6 +173,14 @@ export class AppLifecycle {
     const settingsRepository = new SettingsRepository(db);
     this.settingsReader = settingsRepository;
 
+    const transcriptionRepository = new TranscriptionRepository(db);
+    const historyService = new TranscriptionHistoryService({
+      repository: transcriptionRepository,
+      onUpdated: () => {
+        this.deps.windowManager.notifyHistoryUpdated?.();
+      },
+    });
+
     const win32Bridge = new Win32Bridge();
     const targetWindowManager = new TargetWindowManager({ bridge: win32Bridge });
     const insertionManager = new TextInsertionManager({
@@ -224,17 +234,21 @@ export class AppLifecycle {
       onTranscript: (segment) => {
         widgetManager.sendSpeechTranscript?.(segment);
         if (segment.isFinal) {
+          const fallbackLanguage = speechSessionManager.getStatus().language;
+          historyService.recordSegment(segment, fallbackLanguage);
           void insertionManager.handleFinalTranscript(segment);
         }
       },
       onStatusChanged: (status) => {
         if (status.state === 'listening' && status.sessionId) {
           previousSpeechSessionId = status.sessionId;
+          historyService.trackSessionLanguage(status.sessionId, status.language);
           insertionManager.beginSession(status.sessionId);
         } else if (
           (status.state === 'idle' || status.state === 'error') &&
           previousSpeechSessionId
         ) {
+          historyService.forgetSession(previousSpeechSessionId);
           insertionManager.endSession(previousSpeechSessionId);
           previousSpeechSessionId = null;
         }
@@ -260,6 +274,7 @@ export class AppLifecycle {
       credentialManager,
       speechSessionManager,
       insertionManager,
+      historyService,
       onOpenMainWindow: () => {
         this.deps.windowManager.focusOrCreateMainWindow();
       },
