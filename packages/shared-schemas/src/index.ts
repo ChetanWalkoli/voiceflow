@@ -54,6 +54,16 @@ export {
 } from './shortcuts.js';
 
 export {
+  SpeechProviderIdSchema,
+  WhisperDownloadProgressSchema,
+  WhisperDownloadStateSchema,
+  WhisperModelIdSchema,
+  WhisperModelInfoSchema,
+  WhisperModelRequestSchema,
+  WhisperRuntimeStatusSchema,
+} from './whisper.js';
+
+export {
   ApiKeyInputSchema,
   DeepgramCredentialStatusSchema,
   MAX_AUDIO_CHUNK_BYTES,

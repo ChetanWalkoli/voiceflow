@@ -9,7 +9,7 @@
 | [ADR-005](#adr-005-desktop-first-hybrid-application) | Desktop-first hybrid application | Accepted |
 | [ADR-006](#adr-006-sqlite-as-local-source-of-truth) | SQLite as local source of truth | Accepted (Implemented in Feature 2) |
 | [ADR-007](#adr-007-deepgram-as-initial-cloud-stt-provider) | Deepgram as initial cloud STT provider | Accepted (Not yet implemented) |
-| [ADR-008](#adr-008-whispercpp-as-offline-stt-engine) | whisper.cpp as offline STT engine | Accepted (Not yet implemented) |
+| [ADR-008](#adr-008-whispercpp-as-offline-stt-engine) | whisper.cpp as offline STT engine | Accepted (Implemented in Feature 10 via `whisper-cli.exe` subprocess) |
 | [ADR-009](#adr-009-gemini-for-language-intelligence-through-backend) | Gemini for language intelligence through backend | Accepted (Not yet implemented) |
 | [ADR-010](#adr-010-permission-controlled-automation) | Permission-controlled automation | Accepted (Not yet implemented) |
 | [ADR-011](#adr-011-in-process-win32-ffi-clipboard-paste-for-text-insertion) | In-process Win32 FFI (`koffi`) + clipboard paste for text insertion | Accepted (Implemented in Feature 8) |

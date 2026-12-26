@@ -7,6 +7,11 @@ import type {
   TranscriptionHistorySearchQuery,
 } from './history.js';
 import type { TextInsertionStatus } from './insertion.js';
+import type {
+  WhisperDownloadProgress,
+  WhisperModelId,
+  WhisperRuntimeStatus,
+} from './whisper.js';
 import type { AppSettings, ThemeMode, UpdateAppSettingsRequest } from './settings.js';
 import type {
   ShortcutStatus,
@@ -56,6 +61,11 @@ export const IPC_CHANNELS = {
   HISTORY_GET_BY_ID: 'history:get-by-id',
   HISTORY_DELETE: 'history:delete',
   HISTORY_UPDATED_EVENT: 'history:updated-event',
+  WHISPER_GET_STATUS: 'whisper:get-status',
+  WHISPER_DOWNLOAD_MODEL: 'whisper:download-model',
+  WHISPER_CANCEL_DOWNLOAD: 'whisper:cancel-download',
+  WHISPER_DELETE_MODEL: 'whisper:delete-model',
+  WHISPER_DOWNLOAD_PROGRESS_EVENT: 'whisper:download-progress-event',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -137,5 +147,12 @@ export interface VoiceflowApi {
     getById: (request: { readonly id: string }) => Promise<TranscriptionHistoryDetail | null>;
     delete: (request: { readonly id: string }) => Promise<DeleteTranscriptionResult>;
     onUpdated: (listener: () => void) => () => void;
+  };
+  readonly whisper: {
+    getStatus: () => Promise<WhisperRuntimeStatus>;
+    downloadModel: (request: { readonly modelId: WhisperModelId }) => Promise<WhisperRuntimeStatus>;
+    cancelDownload: (request: { readonly modelId: WhisperModelId }) => Promise<void>;
+    deleteModel: (request: { readonly modelId: WhisperModelId }) => Promise<WhisperRuntimeStatus>;
+    onDownloadProgress: (listener: (progress: WhisperDownloadProgress) => void) => () => void;
   };
 }

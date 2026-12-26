@@ -76,6 +76,8 @@ function installMockBridge() {
               ? partial.selectedMicrophoneId
               : persistedSettings.selectedMicrophoneId,
           speechLanguage: partial.speechLanguage ?? persistedSettings.speechLanguage,
+          speechProvider: partial.speechProvider ?? persistedSettings.speechProvider,
+          whisperModelId: partial.whisperModelId ?? persistedSettings.whisperModelId,
           autoInsertEnabled:
             partial.autoInsertEnabled ?? persistedSettings.autoInsertEnabled,
           lockTargetWindow:
@@ -194,6 +196,18 @@ function installMockBridge() {
         getById: vi.fn().mockResolvedValue(null),
         delete: vi.fn().mockResolvedValue({ deleted: false, id: '' }),
         onUpdated: vi.fn(() => () => undefined),
+      },
+      whisper: {
+        getStatus: vi.fn().mockResolvedValue({
+          binaryAvailable: false,
+          binaryPath: null,
+          modelsDirectory: 'C:\\mock\\models\\whisper',
+          models: [],
+        }),
+        downloadModel: vi.fn(),
+        cancelDownload: vi.fn(),
+        deleteModel: vi.fn(),
+        onDownloadProgress: vi.fn(() => () => undefined),
       },
     };
 

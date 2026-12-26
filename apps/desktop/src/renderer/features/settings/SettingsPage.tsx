@@ -4,6 +4,7 @@ import { useAppStore } from '../../stores/use-app-store';
 import { DeepgramSection } from './DeepgramSection';
 import { GlobalShortcutSection } from './GlobalShortcutSection';
 import { MicrophoneSection } from './MicrophoneSection';
+import { OfflineWhisperSection } from './OfflineWhisperSection';
 import { TextInsertionSection } from './TextInsertionSection';
 import type { InterfaceLanguage, ThemeMode } from '@voiceflow/shared-types';
 
@@ -69,6 +70,8 @@ export function SettingsPage() {
       <MicrophoneSection />
 
       <DeepgramSection />
+
+      <OfflineWhisperSection />
 
       <TextInsertionSection />
 
@@ -149,11 +152,11 @@ export function SettingsPage() {
         </div>
       </Card>
 
-      <Card title="Offline Speech & AI Intelligence">
+      <Card title="AI Writing Intelligence">
         <Badge variant="neutral">Coming in Future Features</Badge>
         <p className="card-body" style={{ marginTop: 10 }}>
-          Offline whisper.cpp transcription, Gemini writing assistance, and transcription
-          history will appear here as each feature is implemented.
+          Gemini writing assistance, grammar correction, and rewriting will appear here
+          when the backend phase begins.
         </p>
       </Card>
     </>

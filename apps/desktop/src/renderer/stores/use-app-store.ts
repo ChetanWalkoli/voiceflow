@@ -155,6 +155,8 @@ export const useAppStore = create<AppState>((set, get) => ({
               ? partial.selectedMicrophoneId
               : current.selectedMicrophoneId,
           speechLanguage: partial.speechLanguage ?? current.speechLanguage,
+          speechProvider: partial.speechProvider ?? current.speechProvider,
+          whisperModelId: partial.whisperModelId ?? current.whisperModelId,
           autoInsertEnabled: partial.autoInsertEnabled ?? current.autoInsertEnabled,
           lockTargetWindow: partial.lockTargetWindow ?? current.lockTargetWindow,
           restoreClipboardAfterInsert:

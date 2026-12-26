@@ -11,8 +11,10 @@ import {
   MicrophoneIdSchema,
   SettingsKeySchema,
   SpeechLanguageSchema,
+  SpeechProviderIdSchema,
   ThemeModeSchema,
   UpdateAppSettingsRequestSchema,
+  WhisperModelIdSchema,
   WidgetCoordinateSchema,
 } from '@voiceflow/shared-schemas';
 import { logger } from '../../services/logger.js';
@@ -50,6 +52,10 @@ function validateSettingValue<K extends SettingKey>(
       return MicrophoneIdSchema.parse(rawValue) as AppSettings[K];
     case 'speechLanguage':
       return SpeechLanguageSchema.parse(rawValue) as AppSettings[K];
+    case 'speechProvider':
+      return SpeechProviderIdSchema.parse(rawValue) as AppSettings[K];
+    case 'whisperModelId':
+      return WhisperModelIdSchema.parse(rawValue) as AppSettings[K];
     case 'launchAtStartup':
     case 'minimizeToTray':
     case 'startMinimized':
@@ -94,6 +100,8 @@ export class SettingsRepository {
       widgetPositionY: number | null;
       selectedMicrophoneId: string | null;
       speechLanguage: AppSettings['speechLanguage'];
+      speechProvider: AppSettings['speechProvider'];
+      whisperModelId: AppSettings['whisperModelId'];
       autoInsertEnabled: boolean;
       lockTargetWindow: boolean;
       restoreClipboardAfterInsert: boolean;

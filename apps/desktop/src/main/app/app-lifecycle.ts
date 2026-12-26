@@ -21,6 +21,9 @@ import { applyContentSecurityPolicy } from '../security/web-security.js';
 import { logger } from '../services/logger.js';
 import { CredentialManager } from '../services/speech/credential-manager.js';
 import { SpeechSessionManager } from '../services/speech/speech-session-manager.js';
+import { WhisperLocalProvider } from '../services/speech/whisper/whisper-local-provider.js';
+import { WhisperModelManager } from '../services/speech/whisper/whisper-model-manager.js';
+import { WhisperProcessManager } from '../services/speech/whisper/whisper-process-manager.js';
 import { ShortcutManager } from '../shortcuts/shortcut-manager.js';
 import { TrayManager } from '../tray/tray-manager.js';
 import { FloatingWidgetManager } from '../windows/floating-widget-manager.js';
@@ -197,8 +200,34 @@ export class AppLifecycle {
     });
 
     const credentialManager = new CredentialManager();
+    const whisperModelManager = new WhisperModelManager({
+      onProgress: (progress) => {
+        this.deps.windowManager.notifyWhisperProgress?.(progress);
+      },
+    });
+    const whisperProcessManager = new WhisperProcessManager();
+    const whisperProvider = new WhisperLocalProvider({
+      modelManager: whisperModelManager,
+      processManager: whisperProcessManager,
+      getModelId: () => {
+        try {
+          return settingsRepository.get('whisperModelId');
+        } catch {
+          return 'base';
+        }
+      },
+    });
+
     const speechSessionManager = new SpeechSessionManager({
       credentialManager,
+      whisperProvider,
+      getActiveProvider: () => {
+        try {
+          return settingsRepository.get('speechProvider');
+        } catch {
+          return 'deepgram';
+        }
+      },
       getDefaultLanguage: () => {
         try {
           return settingsRepository.get('speechLanguage');
@@ -275,6 +304,7 @@ export class AppLifecycle {
       speechSessionManager,
       insertionManager,
       historyService,
+      whisperModelManager,
       onOpenMainWindow: () => {
         this.deps.windowManager.focusOrCreateMainWindow();
       },
@@ -358,6 +388,10 @@ export class AppLifecycle {
     });
     this.deps.cleanupManager.register('speech-session', () => {
       speechSessionManager.dispose();
+    });
+    this.deps.cleanupManager.register('whisper-runtime', () => {
+      whisperProcessManager.dispose();
+      whisperModelManager.dispose();
     });
     this.deps.cleanupManager.register('text-insertion', () => {
       insertionManager.dispose();

@@ -1,4 +1,5 @@
 import type { SpeechLanguage } from './speech.js';
+import type { SpeechProviderId, WhisperModelId } from './whisper.js';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
@@ -20,6 +21,8 @@ export interface AppSettings {
   readonly widgetPositionY: number | null;
   readonly selectedMicrophoneId: string | null;
   readonly speechLanguage: SpeechLanguage;
+  readonly speechProvider: SpeechProviderId;
+  readonly whisperModelId: WhisperModelId;
   readonly autoInsertEnabled: boolean;
   readonly lockTargetWindow: boolean;
   readonly restoreClipboardAfterInsert: boolean;
@@ -38,6 +41,8 @@ export interface UpdateAppSettingsRequest {
   readonly widgetPositionY?: number | null | undefined;
   readonly selectedMicrophoneId?: string | null | undefined;
   readonly speechLanguage?: SpeechLanguage | undefined;
+  readonly speechProvider?: SpeechProviderId | undefined;
+  readonly whisperModelId?: WhisperModelId | undefined;
   readonly autoInsertEnabled?: boolean | undefined;
   readonly lockTargetWindow?: boolean | undefined;
   readonly restoreClipboardAfterInsert?: boolean | undefined;
@@ -55,6 +60,8 @@ export const DEFAULT_APP_SETTINGS: Omit<AppSettings, 'updatedAt'> = {
   widgetPositionY: null,
   selectedMicrophoneId: null,
   speechLanguage: 'en',
+  speechProvider: 'deepgram',
+  whisperModelId: 'base',
   autoInsertEnabled: true,
   lockTargetWindow: true,
   restoreClipboardAfterInsert: true,

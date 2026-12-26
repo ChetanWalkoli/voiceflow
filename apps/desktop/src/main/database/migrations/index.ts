@@ -6,6 +6,7 @@ import { microphoneSettingsMigration } from './004-microphone-settings.js';
 import { speechLanguageSettingsMigration } from './005-speech-language-settings.js';
 import { textInsertionSettingsMigration } from './006-text-insertion-settings.js';
 import { transcriptionHistoryMigration } from './007-transcription-history.js';
+import { speechProviderSettingsMigration } from './008-speech-provider-settings.js';
 
 export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
   initialSettingsMigration,
@@ -15,4 +16,5 @@ export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
   speechLanguageSettingsMigration,
   textInsertionSettingsMigration,
   transcriptionHistoryMigration,
+  speechProviderSettingsMigration,
 ];

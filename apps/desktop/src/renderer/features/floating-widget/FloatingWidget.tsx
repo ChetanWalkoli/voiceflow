@@ -5,6 +5,7 @@ import {
   type FloatingWidgetState,
   type ResolvedTheme,
   type SpeechLanguage,
+  type SpeechProviderId,
   type SpeechSessionState,
   type TextInsertionStatus,
   type ThemeMode,
@@ -39,6 +40,7 @@ export function FloatingWidget() {
   const [shortcut, setShortcut] = useState<string>(DEFAULT_ACTIVATION_SHORTCUT);
   const [selectedMicId, setSelectedMicId] = useState<string | null>(null);
   const [speechLanguage, setSpeechLanguage] = useState<SpeechLanguage>('en');
+  const [speechProvider, setSpeechProvider] = useState<SpeechProviderId>('deepgram');
   const [insertionStatus, setInsertionStatus] = useState<TextInsertionStatus | null>(
     null,
   );
@@ -110,6 +112,7 @@ export function FloatingWidget() {
         setShortcut(settings.activationShortcut);
         setSelectedMicId(settings.selectedMicrophoneId);
         setSpeechLanguage(settings.speechLanguage);
+        setSpeechProvider(settings.speechProvider);
         setState(widgetStatus.state === 'idle' ? 'ready' : widgetStatus.state);
         setSpeechState(currentSpeechStatus.state);
         setInsertionStatus(currentInsertionStatus);
@@ -271,13 +274,15 @@ export function FloatingWidget() {
     captureState === 'requesting-permission' ||
     captureState === 'stopping';
 
+  const providerLabel = speechProvider === 'whisper-local' ? 'Whisper' : 'Deepgram';
+
   const statusLabel =
     speechState === 'connecting'
-      ? 'Connecting to Deepgram...'
+      ? `Connecting to ${providerLabel}...`
       : speechState === 'finalizing'
         ? 'Finalizing transcript...'
         : isListening
-          ? 'Listening'
+          ? `Listening (${providerLabel})`
           : speechState === 'error' || captureState === 'error'
             ? 'Error'
             : insertionStatus?.state === 'sent'
@@ -288,7 +293,7 @@ export function FloatingWidget() {
                   ? 'Insertion failed'
                   : insertionStatus?.target
                     ? `Target: ${insertionStatus.target.title.slice(0, 22)}`
-                    : 'Ready to transcribe';
+                    : `Ready (${providerLabel})`;
 
   const levelPct = Math.round(Math.max(0, Math.min(1, audioLevel)) * 100);
 

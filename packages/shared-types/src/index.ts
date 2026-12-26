@@ -68,3 +68,12 @@ export type {
 } from './speech.js';
 
 export type { AppRoute } from './ui.js';
+
+export type {
+  SpeechProviderId,
+  WhisperDownloadProgress,
+  WhisperDownloadState,
+  WhisperModelId,
+  WhisperModelInfo,
+  WhisperRuntimeStatus,
+} from './whisper.js';

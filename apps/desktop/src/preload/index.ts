@@ -13,6 +13,8 @@ import {
   type UpdateAppSettingsRequest,
   type UpdateShortcutRequest,
   type VoiceflowApi,
+  type WhisperDownloadProgress,
+  type WhisperModelId,
 } from '@voiceflow/shared-types';
 import {
   ApiKeyInputSchema,
@@ -41,6 +43,9 @@ import {
   UpdateShortcutRequestSchema,
   UpdateShortcutResultSchema,
   ValidateCredentialResultSchema,
+  WhisperDownloadProgressSchema,
+  WhisperModelRequestSchema,
+  WhisperRuntimeStatusSchema,
 } from '@voiceflow/shared-schemas';
 
 const voiceflowApi: VoiceflowApi = {
@@ -274,6 +279,44 @@ const voiceflowApi: VoiceflowApi = {
       ipcRenderer.on(IPC_CHANNELS.HISTORY_UPDATED_EVENT, handler);
       return () => {
         ipcRenderer.removeListener(IPC_CHANNELS.HISTORY_UPDATED_EVENT, handler);
+      };
+    },
+  },
+  whisper: {
+    getStatus: async () => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.WHISPER_GET_STATUS);
+      return WhisperRuntimeStatusSchema.parse(result);
+    },
+    downloadModel: async (request: { readonly modelId: WhisperModelId }) => {
+      const validated = WhisperModelRequestSchema.parse(request);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.WHISPER_DOWNLOAD_MODEL,
+        validated,
+      );
+      return WhisperRuntimeStatusSchema.parse(result);
+    },
+    cancelDownload: async (request: { readonly modelId: WhisperModelId }) => {
+      const validated = WhisperModelRequestSchema.parse(request);
+      await ipcRenderer.invoke(IPC_CHANNELS.WHISPER_CANCEL_DOWNLOAD, validated);
+    },
+    deleteModel: async (request: { readonly modelId: WhisperModelId }) => {
+      const validated = WhisperModelRequestSchema.parse(request);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.WHISPER_DELETE_MODEL,
+        validated,
+      );
+      return WhisperRuntimeStatusSchema.parse(result);
+    },
+    onDownloadProgress: (listener: (progress: WhisperDownloadProgress) => void) => {
+      const handler = (_event: IpcRendererEvent, rawProgress: unknown) => {
+        const parsed = WhisperDownloadProgressSchema.safeParse(rawProgress);
+        if (parsed.success) {
+          listener(parsed.data);
+        }
+      };
+      ipcRenderer.on(IPC_CHANNELS.WHISPER_DOWNLOAD_PROGRESS_EVENT, handler);
+      return () => {
+        ipcRenderer.removeListener(IPC_CHANNELS.WHISPER_DOWNLOAD_PROGRESS_EVENT, handler);
       };
     },
   },

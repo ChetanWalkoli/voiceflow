@@ -6,6 +6,7 @@ import type { TextInsertionManager } from '../insertion/text-insertion-manager.j
 import type { ShortcutManager } from '../shortcuts/shortcut-manager.js';
 import type { CredentialManager } from '../services/speech/credential-manager.js';
 import type { SpeechSessionManager } from '../services/speech/speech-session-manager.js';
+import type { WhisperModelManager } from '../services/speech/whisper/whisper-model-manager.js';
 import type { FloatingWidgetManager } from '../windows/floating-widget-manager.js';
 import { logger } from '../services/logger.js';
 import { getAppInfo, getAppStatus, handlePing } from './app-handlers.js';
@@ -14,6 +15,7 @@ import { createInsertionIpcHandlers } from './insertion-handlers.js';
 import { createSettingsIpcHandlers } from './settings-handlers.js';
 import { createShortcutsIpcHandlers } from './shortcuts-handlers.js';
 import { createSpeechIpcHandlers } from './speech-handlers.js';
+import { createWhisperIpcHandlers } from './whisper-handlers.js';
 import { createWidgetIpcHandlers } from './widget-handlers.js';
 
 let handlersRegistered = false;
@@ -26,6 +28,7 @@ export interface RegisterIpcOptions {
   readonly speechSessionManager?: SpeechSessionManager;
   readonly insertionManager?: TextInsertionManager;
   readonly historyService?: TranscriptionHistoryService;
+  readonly whisperModelManager?: WhisperModelManager;
   readonly onOpenMainWindow?: () => void;
   readonly onThemeChanged?: (theme: ThemeMode) => void;
 }
@@ -232,6 +235,23 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
     });
   }
 
+  if (options.whisperModelManager) {
+    const whisperHandlers = createWhisperIpcHandlers(options.whisperModelManager);
+
+    ipcMain.handle(IPC_CHANNELS.WHISPER_GET_STATUS, () => whisperHandlers.getStatus());
+    ipcMain.handle(
+      IPC_CHANNELS.WHISPER_DOWNLOAD_MODEL,
+      (_event, rawRequest: unknown) => whisperHandlers.downloadModel(rawRequest),
+    );
+    ipcMain.handle(
+      IPC_CHANNELS.WHISPER_CANCEL_DOWNLOAD,
+      (_event, rawRequest: unknown) => whisperHandlers.cancelDownload(rawRequest),
+    );
+    ipcMain.handle(IPC_CHANNELS.WHISPER_DELETE_MODEL, (_event, rawRequest: unknown) =>
+      whisperHandlers.deleteModel(rawRequest),
+    );
+  }
+
   handlersRegistered = true;
   logger.info('Allowlisted IPC handlers registered');
 }
@@ -264,5 +284,9 @@ export function unregisterIpcHandlers(): void {
   ipcMain.removeHandler(IPC_CHANNELS.HISTORY_SEARCH);
   ipcMain.removeHandler(IPC_CHANNELS.HISTORY_GET_BY_ID);
   ipcMain.removeHandler(IPC_CHANNELS.HISTORY_DELETE);
+  ipcMain.removeHandler(IPC_CHANNELS.WHISPER_GET_STATUS);
+  ipcMain.removeHandler(IPC_CHANNELS.WHISPER_DOWNLOAD_MODEL);
+  ipcMain.removeHandler(IPC_CHANNELS.WHISPER_CANCEL_DOWNLOAD);
+  ipcMain.removeHandler(IPC_CHANNELS.WHISPER_DELETE_MODEL);
   handlersRegistered = false;
 }

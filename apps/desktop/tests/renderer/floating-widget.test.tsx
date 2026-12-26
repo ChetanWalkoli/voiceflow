@@ -116,6 +116,18 @@ describe('FloatingWidget UI', () => {
         delete: vi.fn().mockResolvedValue({ deleted: false, id: '' }),
         onUpdated: vi.fn(() => () => undefined),
       },
+      whisper: {
+        getStatus: vi.fn().mockResolvedValue({
+          binaryAvailable: false,
+          binaryPath: null,
+          modelsDirectory: 'C:\\mock\\models\\whisper',
+          models: [],
+        }),
+        downloadModel: vi.fn(),
+        cancelDownload: vi.fn(),
+        deleteModel: vi.fn(),
+        onDownloadProgress: vi.fn(() => () => undefined),
+      },
     };
 
     Object.defineProperty(window, 'voiceflow', {
@@ -129,7 +141,7 @@ describe('FloatingWidget UI', () => {
     render(<FloatingWidget />);
 
     await waitFor(() => {
-      expect(screen.getByText('Ready to transcribe')).toBeInTheDocument();
+      expect(screen.getByText('Ready (Deepgram)')).toBeInTheDocument();
     });
 
     expect(screen.getByText('Voiceflow AI')).toBeInTheDocument();

@@ -3,6 +3,7 @@ import { MicrophoneIdSchema } from './audio.js';
 import { WidgetCoordinateSchema } from './floating-widget.js';
 import { AcceleratorSchema, ShortcutStatusSchema } from './shortcuts.js';
 import { SpeechLanguageSchema } from './speech.js';
+import { SpeechProviderIdSchema, WhisperModelIdSchema } from './whisper.js';
 
 export const ThemeModeSchema = z.enum(['light', 'dark', 'system']);
 
@@ -20,6 +21,8 @@ export const AppSettingsSchema = z.object({
   widgetPositionY: WidgetCoordinateSchema.nullable(),
   selectedMicrophoneId: MicrophoneIdSchema,
   speechLanguage: SpeechLanguageSchema,
+  speechProvider: SpeechProviderIdSchema,
+  whisperModelId: WhisperModelIdSchema,
   autoInsertEnabled: z.boolean(),
   lockTargetWindow: z.boolean(),
   restoreClipboardAfterInsert: z.boolean(),
@@ -39,6 +42,8 @@ export const UpdateAppSettingsRequestSchema = z
     widgetPositionY: WidgetCoordinateSchema.nullable().optional(),
     selectedMicrophoneId: MicrophoneIdSchema.optional(),
     speechLanguage: SpeechLanguageSchema.optional(),
+    speechProvider: SpeechProviderIdSchema.optional(),
+    whisperModelId: WhisperModelIdSchema.optional(),
     autoInsertEnabled: z.boolean().optional(),
     lockTargetWindow: z.boolean().optional(),
     restoreClipboardAfterInsert: z.boolean().optional(),
@@ -60,6 +65,8 @@ export const SettingsKeySchema = z.enum([
   'widgetPositionY',
   'selectedMicrophoneId',
   'speechLanguage',
+  'speechProvider',
+  'whisperModelId',
   'autoInsertEnabled',
   'lockTargetWindow',
   'restoreClipboardAfterInsert',

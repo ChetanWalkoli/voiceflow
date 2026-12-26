@@ -18,6 +18,8 @@ describe('@voiceflow/shared-schemas settings', () => {
       widgetPositionY: null,
       selectedMicrophoneId: null,
       speechLanguage: 'en',
+      speechProvider: 'deepgram',
+      whisperModelId: 'base',
       autoInsertEnabled: true,
       lockTargetWindow: true,
       restoreClipboardAfterInsert: true,

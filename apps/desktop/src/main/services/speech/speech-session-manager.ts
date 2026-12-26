@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type {
   SpeechLanguage,
+  SpeechProviderId,
   SpeechSessionState,
   SpeechSessionStatus,
   StartSpeechSessionResult,
@@ -28,7 +29,9 @@ import type {
 export interface SpeechSessionManagerOptions {
   readonly credentialManager: CredentialManager;
   readonly provider?: SpeechProvider;
+  readonly whisperProvider?: SpeechProvider;
   readonly getDefaultLanguage: () => SpeechLanguage;
+  readonly getActiveProvider?: () => SpeechProviderId;
   readonly onTranscript?: (segment: TranscriptSegment) => void;
   readonly onStatusChanged?: (status: SpeechSessionStatus) => void;
   readonly fetchImpl?: typeof fetch;
@@ -42,7 +45,9 @@ export interface SpeechSessionManagerOptions {
 export class SpeechSessionManager {
   private readonly credentialManager: CredentialManager;
   private readonly provider: SpeechProvider;
+  private readonly whisperProvider: SpeechProvider | undefined;
   private readonly getDefaultLanguage: () => SpeechLanguage;
+  private readonly getActiveProvider: () => SpeechProviderId;
   private readonly fetchImpl: typeof fetch;
   private onTranscript: ((segment: TranscriptSegment) => void) | undefined;
   private onStatusChanged: ((status: SpeechSessionStatus) => void) | undefined;
@@ -59,7 +64,9 @@ export class SpeechSessionManager {
   constructor(options: SpeechSessionManagerOptions) {
     this.credentialManager = options.credentialManager;
     this.provider = options.provider ?? new DeepgramProvider();
+    this.whisperProvider = options.whisperProvider;
     this.getDefaultLanguage = options.getDefaultLanguage;
+    this.getActiveProvider = options.getActiveProvider ?? (() => 'deepgram');
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.onTranscript = options.onTranscript;
     this.onStatusChanged = options.onStatusChanged;
@@ -119,8 +126,23 @@ export class SpeechSessionManager {
       return { ok: false, status: this.getStatus() };
     }
 
-    const apiKey = this.credentialManager.getApiKey();
-    if (!apiKey) {
+    const providerId = this.getActiveProvider();
+    const activeProvider =
+      providerId === 'whisper-local' ? this.whisperProvider : this.provider;
+
+    if (providerId === 'whisper-local' && !activeProvider) {
+      this.setState(
+        'error',
+        null,
+        this.language,
+        'Offline Whisper provider is unavailable in this session.',
+      );
+      return { ok: false, status: this.getStatus() };
+    }
+
+    const apiKey =
+      providerId === 'deepgram' ? this.credentialManager.getApiKey() : 'local';
+    if (providerId === 'deepgram' && !apiKey) {
       this.setState('error', null, this.language, SPEECH_ERROR_MESSAGES.missingApiKey);
       return { ok: false, status: this.getStatus() };
     }
@@ -132,8 +154,8 @@ export class SpeechSessionManager {
     this.setState('connecting', sessionId, language, null);
 
     try {
-      const connection = await this.provider.connect({
-        apiKey,
+      const connection = await activeProvider!.connect({
+        apiKey: apiKey ?? '',
         language,
         callbacks: {
           onTranscript: (event) => {

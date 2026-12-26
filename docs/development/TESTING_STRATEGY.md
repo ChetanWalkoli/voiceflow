@@ -74,6 +74,11 @@
 - `history-ipc`: validates IPC payloads and delegates to `TranscriptionHistoryService`.
 - `HistoryPage`: loads entries, opens detail view, confirmed delete flow, and empty search results state.
 
+### Feature 10 (Offline Speech-to-Text with whisper.cpp)
+- `WhisperAudioProcessor`: bounded PCM16 chunk buffering, valid 16 kHz mono WAV encoding, RMS silence detection, cleanup.
+- `WhisperModelManager`: GGML magic header & size validation, streaming download progress, deletion, failure cleanup.
+- `WhisperProcessManager`: spawns `whisper-cli.exe` with `shell: false`, validated args, duplicate process prevention, non-zero exit handling, dispose kill.
+
 > Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 
 ## 3. Acceptance Criteria Rules

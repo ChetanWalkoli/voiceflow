@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Current Phase | Feature 9 — Transcription History |
-| Status | Completed (Pending Manual Windows Testing & Git Approval) |
+| Current Phase | Feature 10 — Offline Speech-to-Text (`whisper.cpp`) |
+| Status | Completed (Pending Manual Windows Verification & Git Approval) |
 | Last Verified Date | 2026-12-27 |
 | Node.js Version | v26.12.0 |
 | pnpm Version | v12.5.1 |
