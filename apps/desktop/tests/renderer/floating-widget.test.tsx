@@ -86,6 +86,17 @@ describe('FloatingWidget UI', () => {
         onTranscript: vi.fn(() => () => undefined),
         onStatusChanged: vi.fn(() => () => undefined),
       },
+      insertion: {
+        getStatus: vi.fn().mockResolvedValue({
+          state: 'idle',
+          target: null,
+          lastSentAt: null,
+          error: null,
+        }),
+        captureTarget: vi.fn(),
+        clearTarget: vi.fn(),
+        onStatusChanged: vi.fn(() => () => undefined),
+      },
     };
 
     Object.defineProperty(window, 'voiceflow', {

@@ -54,6 +54,9 @@ function validateSettingValue<K extends SettingKey>(
     case 'minimizeToTray':
     case 'startMinimized':
     case 'activationShortcutEnabled':
+    case 'autoInsertEnabled':
+    case 'lockTargetWindow':
+    case 'restoreClipboardAfterInsert':
       return assertBoolean(key, rawValue) as AppSettings[K];
   }
 }
@@ -91,6 +94,9 @@ export class SettingsRepository {
       widgetPositionY: number | null;
       selectedMicrophoneId: string | null;
       speechLanguage: AppSettings['speechLanguage'];
+      autoInsertEnabled: boolean;
+      lockTargetWindow: boolean;
+      restoreClipboardAfterInsert: boolean;
     } = {
       ...DEFAULT_APP_SETTINGS,
     };

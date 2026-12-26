@@ -6,6 +6,9 @@ import {
 } from '@voiceflow/shared-types';
 import { DatabaseManager } from '../database/database-manager.js';
 import { SettingsRepository } from '../database/repositories/settings-repository.js';
+import { TargetWindowManager } from '../insertion/target-window-manager.js';
+import { TextInsertionManager } from '../insertion/text-insertion-manager.js';
+import { Win32Bridge } from '../insertion/win32-bridge.js';
 import {
   registerIpcHandlers,
   unregisterIpcHandlers,
@@ -168,6 +171,21 @@ export class AppLifecycle {
     const settingsRepository = new SettingsRepository(db);
     this.settingsReader = settingsRepository;
 
+    const win32Bridge = new Win32Bridge();
+    const targetWindowManager = new TargetWindowManager({ bridge: win32Bridge });
+    const insertionManager = new TextInsertionManager({
+      bridge: win32Bridge,
+      targetManager: targetWindowManager,
+      getSettings: () => {
+        const s = settingsRepository.getAll();
+        return {
+          autoInsertEnabled: s.autoInsertEnabled,
+          lockTargetWindow: s.lockTargetWindow,
+          restoreClipboardAfterInsert: s.restoreClipboardAfterInsert,
+        };
+      },
+    });
+
     const credentialManager = new CredentialManager();
     const speechSessionManager = new SpeechSessionManager({
       credentialManager,
@@ -197,17 +215,37 @@ export class AppLifecycle {
       },
     });
 
+    insertionManager.setStatusListener((status) => {
+      widgetManager.sendInsertionStatus?.(status);
+    });
+
+    let previousSpeechSessionId: string | null = null;
     speechSessionManager.setEventListeners({
       onTranscript: (segment) => {
         widgetManager.sendSpeechTranscript?.(segment);
+        if (segment.isFinal) {
+          void insertionManager.handleFinalTranscript(segment);
+        }
       },
       onStatusChanged: (status) => {
+        if (status.state === 'listening' && status.sessionId) {
+          previousSpeechSessionId = status.sessionId;
+          insertionManager.beginSession(status.sessionId);
+        } else if (
+          (status.state === 'idle' || status.state === 'error') &&
+          previousSpeechSessionId
+        ) {
+          insertionManager.endSession(previousSpeechSessionId);
+          previousSpeechSessionId = null;
+        }
         widgetManager.sendSpeechStatus?.(status);
       },
     });
 
     const shortcutManager = this.deps.createShortcutManager({
       onActivate: () => {
+        // Capture the external foreground app BEFORE Voiceflow takes focus
+        insertionManager.captureTarget();
         const shown = widgetManager.show();
         if (!shown) {
           this.deps.windowManager.focusOrCreateMainWindow();
@@ -221,6 +259,7 @@ export class AppLifecycle {
       widgetManager,
       credentialManager,
       speechSessionManager,
+      insertionManager,
       onOpenMainWindow: () => {
         this.deps.windowManager.focusOrCreateMainWindow();
       },
@@ -304,6 +343,9 @@ export class AppLifecycle {
     });
     this.deps.cleanupManager.register('speech-session', () => {
       speechSessionManager.dispose();
+    });
+    this.deps.cleanupManager.register('text-insertion', () => {
+      insertionManager.dispose();
     });
   }
 

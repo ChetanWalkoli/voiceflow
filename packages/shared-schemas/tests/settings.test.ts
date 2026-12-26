@@ -18,6 +18,9 @@ describe('@voiceflow/shared-schemas settings', () => {
       widgetPositionY: null,
       selectedMicrophoneId: null,
       speechLanguage: 'en',
+      autoInsertEnabled: true,
+      lockTargetWindow: true,
+      restoreClipboardAfterInsert: true,
       updatedAt: new Date().toISOString(),
     });
     expect(result.success).toBe(true);

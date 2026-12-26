@@ -5,6 +5,7 @@ import {
   type SendAudioChunkRequest,
   type SpeechSessionStatus,
   type StartSpeechSessionRequest,
+  type TextInsertionStatus,
   type ThemeMode,
   type TranscriptSegment,
   type UpdateAppSettingsRequest,
@@ -25,6 +26,7 @@ import {
   SpeechSessionStatusSchema,
   StartSpeechSessionRequestSchema,
   StartSpeechSessionResultSchema,
+  TextInsertionStatusSchema,
   ThemeModeSchema,
   TranscriptSegmentSchema,
   UpdateAppSettingsRequestSchema,
@@ -186,6 +188,38 @@ const voiceflowApi: VoiceflowApi = {
       ipcRenderer.on(IPC_CHANNELS.SPEECH_STATUS_EVENT, handler);
       return () => {
         ipcRenderer.removeListener(IPC_CHANNELS.SPEECH_STATUS_EVENT, handler);
+      };
+    },
+  },
+  insertion: {
+    getStatus: async () => {
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.INSERTION_GET_STATUS,
+      );
+      return TextInsertionStatusSchema.parse(result);
+    },
+    captureTarget: async () => {
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.INSERTION_CAPTURE_TARGET,
+      );
+      return TextInsertionStatusSchema.parse(result);
+    },
+    clearTarget: async () => {
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.INSERTION_CLEAR_TARGET,
+      );
+      return TextInsertionStatusSchema.parse(result);
+    },
+    onStatusChanged: (listener: (status: TextInsertionStatus) => void) => {
+      const handler = (_event: IpcRendererEvent, rawStatus: unknown) => {
+        const parsed = TextInsertionStatusSchema.safeParse(rawStatus);
+        if (parsed.success) {
+          listener(parsed.data);
+        }
+      };
+      ipcRenderer.on(IPC_CHANNELS.INSERTION_STATUS_EVENT, handler);
+      return () => {
+        ipcRenderer.removeListener(IPC_CHANNELS.INSERTION_STATUS_EVENT, handler);
       };
     },
   },

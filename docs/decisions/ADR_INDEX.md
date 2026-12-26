@@ -12,6 +12,7 @@
 | [ADR-008](#adr-008-whispercpp-as-offline-stt-engine) | whisper.cpp as offline STT engine | Accepted (Not yet implemented) |
 | [ADR-009](#adr-009-gemini-for-language-intelligence-through-backend) | Gemini for language intelligence through backend | Accepted (Not yet implemented) |
 | [ADR-010](#adr-010-permission-controlled-automation) | Permission-controlled automation | Accepted (Not yet implemented) |
+| [ADR-011](#adr-011-in-process-win32-ffi-clipboard-paste-for-text-insertion) | In-process Win32 FFI (`koffi`) + clipboard paste for text insertion | Accepted (Implemented in Feature 8) |
 
 ---
 

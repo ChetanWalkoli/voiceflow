@@ -20,6 +20,9 @@ export interface AppSettings {
   readonly widgetPositionY: number | null;
   readonly selectedMicrophoneId: string | null;
   readonly speechLanguage: SpeechLanguage;
+  readonly autoInsertEnabled: boolean;
+  readonly lockTargetWindow: boolean;
+  readonly restoreClipboardAfterInsert: boolean;
   readonly updatedAt: string;
 }
 
@@ -35,6 +38,9 @@ export interface UpdateAppSettingsRequest {
   readonly widgetPositionY?: number | null | undefined;
   readonly selectedMicrophoneId?: string | null | undefined;
   readonly speechLanguage?: SpeechLanguage | undefined;
+  readonly autoInsertEnabled?: boolean | undefined;
+  readonly lockTargetWindow?: boolean | undefined;
+  readonly restoreClipboardAfterInsert?: boolean | undefined;
 }
 
 export const DEFAULT_APP_SETTINGS: Omit<AppSettings, 'updatedAt'> = {
@@ -49,4 +55,7 @@ export const DEFAULT_APP_SETTINGS: Omit<AppSettings, 'updatedAt'> = {
   widgetPositionY: null,
   selectedMicrophoneId: null,
   speechLanguage: 'en',
+  autoInsertEnabled: true,
+  lockTargetWindow: true,
+  restoreClipboardAfterInsert: true,
 } as const;

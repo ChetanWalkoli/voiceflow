@@ -76,6 +76,13 @@ function installMockBridge() {
               ? partial.selectedMicrophoneId
               : persistedSettings.selectedMicrophoneId,
           speechLanguage: partial.speechLanguage ?? persistedSettings.speechLanguage,
+          autoInsertEnabled:
+            partial.autoInsertEnabled ?? persistedSettings.autoInsertEnabled,
+          lockTargetWindow:
+            partial.lockTargetWindow ?? persistedSettings.lockTargetWindow,
+          restoreClipboardAfterInsert:
+            partial.restoreClipboardAfterInsert ??
+            persistedSettings.restoreClipboardAfterInsert,
           updatedAt: new Date().toISOString(),
         };
         return { ...persistedSettings };
@@ -156,6 +163,17 @@ function installMockBridge() {
         stopSession: vi.fn(),
         sendAudioChunk: vi.fn(),
         onTranscript: vi.fn(() => () => undefined),
+        onStatusChanged: vi.fn(() => () => undefined),
+      },
+      insertion: {
+        getStatus: vi.fn().mockResolvedValue({
+          state: 'idle',
+          target: null,
+          lastSentAt: null,
+          error: null,
+        }),
+        captureTarget: vi.fn(),
+        clearTarget: vi.fn(),
         onStatusChanged: vi.fn(() => () => undefined),
       },
     };

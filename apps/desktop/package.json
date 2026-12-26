@@ -19,6 +19,7 @@
     "@voiceflow/shared-schemas": "workspace:*",
     "@voiceflow/shared-types": "workspace:*",
     "better-sqlite3": "^13.2.0",
+    "koffi": "^3.5.1",
     "pino": "^10.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

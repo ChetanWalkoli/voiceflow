@@ -21,6 +21,13 @@ export type {
   WidgetPosition,
 } from './floating-widget.js';
 
+export type {
+  InsertionState,
+  TargetWindowInfo,
+  TextInsertionResult,
+  TextInsertionStatus,
+} from './insertion.js';
+
 export {
   DEFAULT_ACTIVATION_SHORTCUT,
   DEFAULT_APP_SETTINGS,

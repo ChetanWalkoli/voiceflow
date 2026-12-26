@@ -58,7 +58,16 @@ Every `BrowserWindow` is configured with:
 - Audio chunks (`16kHz` mono `Int16Array` PCM) remain strictly in memory — no raw audio is written to disk or sent to any external service in Feature 6.
 - All `MediaStreamTrack`s, audio nodes, and `AudioContext` instances are stopped/closed on stop, hide, unmount, `beforeunload`, and `pagehide`.
 
-## 7. Permission-Controlled Automation (Future Phase 9)
+## 7. System-wide Text Insertion Security (Feature 8)
+
+- Uses **in-process Win32 FFI (`koffi` → `user32.dll`)** inside Electron's main process only — **zero PowerShell, CMD, shell scripts, or external executables**.
+- Strictly scoped to foreground inspection (`GetForegroundWindow`, `GetWindowTextW`, `GetWindowThreadProcessId`, `IsWindow`), focus restoration (`SetForegroundWindow`), and a single controlled `Ctrl+V` paste (`SendInput`).
+- Always excludes Voiceflow's own process ID (`process.pid`) as an insertion target.
+- Never attempts to bypass Windows UIPI (elevated Administrator targets may block synthetic input).
+- Never logs transcript content or clipboard content, never persists clipboard contents, and never interprets recognized speech as executable commands.
+- Restores the previous clipboard snapshot **only if** the clipboard still holds the exact text Voiceflow wrote.
+
+## 8. Permission-Controlled Automation (Future Phase 9)
 
 - Desktop automation actions must use an explicit permission tier:
   1. **Safe / Read-only** — May execute when explicitly requested.

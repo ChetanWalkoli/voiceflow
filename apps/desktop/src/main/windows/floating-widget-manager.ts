@@ -5,6 +5,7 @@ import {
   type FloatingWidgetState,
   type FloatingWidgetStatus,
   type SpeechSessionStatus,
+  type TextInsertionStatus,
   type ThemeMode,
   type TranscriptSegment,
   type WidgetPosition,
@@ -233,6 +234,16 @@ export class FloatingWidgetManager {
       !this.window.webContents.isDestroyed()
     ) {
       this.window.webContents.send(IPC_CHANNELS.SPEECH_STATUS_EVENT, status);
+    }
+  }
+
+  sendInsertionStatus(status: TextInsertionStatus): void {
+    if (
+      this.window &&
+      !this.window.isDestroyed() &&
+      !this.window.webContents.isDestroyed()
+    ) {
+      this.window.webContents.send(IPC_CHANNELS.INSERTION_STATUS_EVENT, status);
     }
   }
 

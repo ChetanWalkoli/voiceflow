@@ -6,6 +6,7 @@ import {
   type ResolvedTheme,
   type SpeechLanguage,
   type SpeechSessionState,
+  type TextInsertionStatus,
   type ThemeMode,
 } from '@voiceflow/shared-types';
 import { getVoiceflowApi } from '../../lib/ipc-client';
@@ -38,6 +39,9 @@ export function FloatingWidget() {
   const [shortcut, setShortcut] = useState<string>(DEFAULT_ACTIVATION_SHORTCUT);
   const [selectedMicId, setSelectedMicId] = useState<string | null>(null);
   const [speechLanguage, setSpeechLanguage] = useState<SpeechLanguage>('en');
+  const [insertionStatus, setInsertionStatus] = useState<TextInsertionStatus | null>(
+    null,
+  );
   const [themeMode, setThemeMode] = useState<ThemeMode>('system');
 
   const engineRef = useRef<AudioEngine | null>(null);
@@ -96,8 +100,9 @@ export function FloatingWidget() {
       api.settings.getAll(),
       api.widget.getStatus(),
       api.speech.getStatus(),
+      api.insertion.getStatus(),
     ])
-      .then(([settings, widgetStatus, currentSpeechStatus]) => {
+      .then(([settings, widgetStatus, currentSpeechStatus, currentInsertionStatus]) => {
         if (cancelled) {
           return;
         }
@@ -107,6 +112,7 @@ export function FloatingWidget() {
         setSpeechLanguage(settings.speechLanguage);
         setState(widgetStatus.state === 'idle' ? 'ready' : widgetStatus.state);
         setSpeechState(currentSpeechStatus.state);
+        setInsertionStatus(currentInsertionStatus);
         setErrorMessage(widgetStatus.error ?? currentSpeechStatus.error);
       })
       .catch(() => {
@@ -153,11 +159,16 @@ export function FloatingWidget() {
       }
     });
 
+    const unsubscribeInsertion = api.insertion.onStatusChanged((status) => {
+      setInsertionStatus(status);
+    });
+
     return () => {
       cancelled = true;
       unsubscribeTheme();
       unsubscribeTranscript();
       unsubscribeSpeechStatus();
+      unsubscribeInsertion();
     };
   }, []);
 
@@ -269,7 +280,15 @@ export function FloatingWidget() {
           ? 'Listening'
           : speechState === 'error' || captureState === 'error'
             ? 'Error'
-            : 'Ready to transcribe';
+            : insertionStatus?.state === 'sent'
+              ? 'Text sent'
+              : insertionStatus?.state === 'target-unavailable'
+                ? 'Target unavailable'
+                : insertionStatus?.state === 'failed'
+                  ? 'Insertion failed'
+                  : insertionStatus?.target
+                    ? `Target: ${insertionStatus.target.title.slice(0, 22)}`
+                    : 'Ready to transcribe';
 
   const levelPct = Math.round(Math.max(0, Math.min(1, audioLevel)) * 100);
 

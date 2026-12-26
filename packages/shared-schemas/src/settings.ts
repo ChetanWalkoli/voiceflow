@@ -20,6 +20,9 @@ export const AppSettingsSchema = z.object({
   widgetPositionY: WidgetCoordinateSchema.nullable(),
   selectedMicrophoneId: MicrophoneIdSchema,
   speechLanguage: SpeechLanguageSchema,
+  autoInsertEnabled: z.boolean(),
+  lockTargetWindow: z.boolean(),
+  restoreClipboardAfterInsert: z.boolean(),
   updatedAt: z.string().min(1),
 });
 
@@ -36,6 +39,9 @@ export const UpdateAppSettingsRequestSchema = z
     widgetPositionY: WidgetCoordinateSchema.nullable().optional(),
     selectedMicrophoneId: MicrophoneIdSchema.optional(),
     speechLanguage: SpeechLanguageSchema.optional(),
+    autoInsertEnabled: z.boolean().optional(),
+    lockTargetWindow: z.boolean().optional(),
+    restoreClipboardAfterInsert: z.boolean().optional(),
   })
   .strict()
   .refine((data) => Object.keys(data).length > 0, {
@@ -54,6 +60,9 @@ export const SettingsKeySchema = z.enum([
   'widgetPositionY',
   'selectedMicrophoneId',
   'speechLanguage',
+  'autoInsertEnabled',
+  'lockTargetWindow',
+  'restoreClipboardAfterInsert',
 ]);
 
 export const UpdateShortcutResultSchema = z.object({

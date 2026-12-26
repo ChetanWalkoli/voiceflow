@@ -38,6 +38,7 @@ Engine: `SQLite` via `better-sqlite3` (`^13.2.0`) running exclusively in the Ele
 - Migration 3 (`003-floating-widget-position.ts`): Uses `INSERT OR IGNORE` to seed nullable `widgetPositionX` (`null`) and `widgetPositionY` (`null`) coordinates for debounced floating widget position persistence.
 - Migration 4 (`004-microphone-settings.ts`): Uses `INSERT OR IGNORE` to seed nullable `selectedMicrophoneId` (`null` = system default microphone).
 - Migration 5 (`005-speech-language-settings.ts`): Uses `INSERT OR IGNORE` to seed `speechLanguage` (`"en"`). Valid values: `'en'`, `'hi'`, `'multi'` (Nova-3 multilingual / Hinglish beta).
+- Migration 6 (`006-text-insertion-settings.ts`): Uses `INSERT OR IGNORE` to seed `autoInsertEnabled` (`true`), `lockTargetWindow` (`true`), and `restoreClipboardAfterInsert` (`true`).
 
 ### Settings Model & Repository
 - Typed contract in `@voiceflow/shared-types` (`AppSettings`, `DEFAULT_APP_SETTINGS`) and runtime Zod validation in `@voiceflow/shared-schemas` (`AppSettingsSchema`, `UpdateAppSettingsRequestSchema`, `AcceleratorSchema`, `MicrophoneIdSchema`).

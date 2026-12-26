@@ -4,5 +4,6 @@ packages:
 allowBuilds:
   better-sqlite3: false
   electron-winstaller: false
+  koffi: true
 minimumReleaseAgeExclude:
   - '@vitejs/plugin-react@6.4.0'

@@ -1,4 +1,5 @@
 import type { FloatingWidgetStatus } from './floating-widget.js';
+import type { TextInsertionStatus } from './insertion.js';
 import type { AppSettings, ThemeMode, UpdateAppSettingsRequest } from './settings.js';
 import type {
   ShortcutStatus,
@@ -39,6 +40,10 @@ export const IPC_CHANNELS = {
   SPEECH_SEND_AUDIO_CHUNK: 'speech:send-audio-chunk',
   SPEECH_TRANSCRIPT_EVENT: 'speech:transcript-event',
   SPEECH_STATUS_EVENT: 'speech:status-event',
+  INSERTION_GET_STATUS: 'insertion:get-status',
+  INSERTION_CAPTURE_TARGET: 'insertion:capture-target',
+  INSERTION_CLEAR_TARGET: 'insertion:clear-target',
+  INSERTION_STATUS_EVENT: 'insertion:status-event',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -105,5 +110,11 @@ export interface VoiceflowApi {
     sendAudioChunk: (request: SendAudioChunkRequest) => void;
     onTranscript: (listener: (segment: TranscriptSegment) => void) => () => void;
     onStatusChanged: (listener: (status: SpeechSessionStatus) => void) => () => void;
+  };
+  readonly insertion: {
+    getStatus: () => Promise<TextInsertionStatus>;
+    captureTarget: () => Promise<TextInsertionStatus>;
+    clearTarget: () => Promise<TextInsertionStatus>;
+    onStatusChanged: (listener: (status: TextInsertionStatus) => void) => () => void;
   };
 }

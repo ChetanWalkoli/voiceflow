@@ -18,6 +18,12 @@ export {
 } from './floating-widget.js';
 
 export {
+  InsertionStateSchema,
+  TargetWindowInfoSchema,
+  TextInsertionStatusSchema,
+} from './insertion.js';
+
+export {
   AppSettingsSchema,
   InterfaceLanguageSchema,
   SettingsKeySchema,

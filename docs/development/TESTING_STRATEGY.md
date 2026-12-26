@@ -62,6 +62,11 @@
 - `SpeechSessionManager`: missing API key error, ordered chunk streaming, duplicate start/sequence rejection, bounded backpressure overflow, `validateApiKey` (200/401), finalize on stop.
 - Renderer `FloatingWidget`: transcript area, interim/final separation, clear action, theme sync.
 
+### Feature 8 (System-wide Text Insertion)
+- `TargetWindowManager`: captures external foreground window, excludes Voiceflow own PID, locked vs dynamic validation, closed/unavailable window handling.
+- `ClipboardManager`: snapshots/writes/restores text/HTML/RTF when unchanged, never clobbers concurrent user edits, clears empty snapshot.
+- `TextInsertionManager`: inserts finalized English, Hindi Unicode, and Hinglish text; rejects interim/empty/duplicate/cancelled segments; respects `autoInsertEnabled: false`; handles UIPI `SendInput` failure cleanly.
+
 > Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 
 ## 3. Acceptance Criteria Rules

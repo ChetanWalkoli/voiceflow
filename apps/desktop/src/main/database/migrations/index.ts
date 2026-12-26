@@ -4,6 +4,7 @@ import { globalShortcutSettingsMigration } from './002-global-shortcut-settings.
 import { floatingWidgetPositionMigration } from './003-floating-widget-position.js';
 import { microphoneSettingsMigration } from './004-microphone-settings.js';
 import { speechLanguageSettingsMigration } from './005-speech-language-settings.js';
+import { textInsertionSettingsMigration } from './006-text-insertion-settings.js';
 
 export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
   initialSettingsMigration,
@@ -11,4 +12,5 @@ export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
   floatingWidgetPositionMigration,
   microphoneSettingsMigration,
   speechLanguageSettingsMigration,
+  textInsertionSettingsMigration,
 ];

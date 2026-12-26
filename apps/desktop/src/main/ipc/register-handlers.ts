@@ -1,12 +1,14 @@
 import { ipcMain } from 'electron';
 import { IPC_CHANNELS, type ThemeMode } from '@voiceflow/shared-types';
 import type { SettingsRepository } from '../database/repositories/settings-repository.js';
+import type { TextInsertionManager } from '../insertion/text-insertion-manager.js';
 import type { ShortcutManager } from '../shortcuts/shortcut-manager.js';
 import type { CredentialManager } from '../services/speech/credential-manager.js';
 import type { SpeechSessionManager } from '../services/speech/speech-session-manager.js';
 import type { FloatingWidgetManager } from '../windows/floating-widget-manager.js';
 import { logger } from '../services/logger.js';
 import { getAppInfo, getAppStatus, handlePing } from './app-handlers.js';
+import { createInsertionIpcHandlers } from './insertion-handlers.js';
 import { createSettingsIpcHandlers } from './settings-handlers.js';
 import { createShortcutsIpcHandlers } from './shortcuts-handlers.js';
 import { createSpeechIpcHandlers } from './speech-handlers.js';
@@ -20,6 +22,7 @@ export interface RegisterIpcOptions {
   readonly widgetManager?: FloatingWidgetManager;
   readonly credentialManager?: CredentialManager;
   readonly speechSessionManager?: SpeechSessionManager;
+  readonly insertionManager?: TextInsertionManager;
   readonly onOpenMainWindow?: () => void;
   readonly onThemeChanged?: (theme: ThemeMode) => void;
 }
@@ -172,6 +175,20 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
     });
   }
 
+  if (options.insertionManager) {
+    const insertionHandlers = createInsertionIpcHandlers(options.insertionManager);
+
+    ipcMain.handle(IPC_CHANNELS.INSERTION_GET_STATUS, () =>
+      insertionHandlers.getStatus(),
+    );
+    ipcMain.handle(IPC_CHANNELS.INSERTION_CAPTURE_TARGET, () =>
+      insertionHandlers.captureTarget(),
+    );
+    ipcMain.handle(IPC_CHANNELS.INSERTION_CLEAR_TARGET, () =>
+      insertionHandlers.clearTarget(),
+    );
+  }
+
   handlersRegistered = true;
   logger.info('Allowlisted IPC handlers registered');
 }
@@ -197,5 +214,8 @@ export function unregisterIpcHandlers(): void {
   ipcMain.removeHandler(IPC_CHANNELS.SPEECH_START_SESSION);
   ipcMain.removeHandler(IPC_CHANNELS.SPEECH_STOP_SESSION);
   ipcMain.removeAllListeners(IPC_CHANNELS.SPEECH_SEND_AUDIO_CHUNK);
+  ipcMain.removeHandler(IPC_CHANNELS.INSERTION_GET_STATUS);
+  ipcMain.removeHandler(IPC_CHANNELS.INSERTION_CAPTURE_TARGET);
+  ipcMain.removeHandler(IPC_CHANNELS.INSERTION_CLEAR_TARGET);
   handlersRegistered = false;
 }
