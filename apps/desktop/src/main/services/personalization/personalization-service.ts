@@ -2,8 +2,10 @@ import { randomUUID } from 'node:crypto';
 import {
   DEFAULT_WRITING_PREFERENCES,
   PERSONALIZATION_LIMITS,
+  type ApplicationCategory,
   type CreateCustomContextInput,
   type DeleteCustomContextResult,
+  type DetectedAppContext,
   type UpdateCustomContextInput,
   type UpdateWritingPreferencesInput,
   type WritingContextDescriptor,
@@ -15,9 +17,14 @@ import {
   UpdateWritingPreferencesSchema,
 } from '@voiceflow/shared-schemas';
 import { logger } from '../logger.js';
+import { mapCategoryToContextId } from './app-categorizer.js';
 import type { PersonalizationRepository } from './personalization-repository.js';
 import { BUILT_IN_WRITING_CONTEXTS } from './writing-context-registry.js';
 import { buildPersonalizationBlock } from './writing-context-resolver.js';
+
+export interface PersonalizationServiceOptions {
+  readonly detectAppCategory?: () => ApplicationCategory | null;
+}
 
 /**
  * Manages local writing preferences, built-in and custom writing contexts,
@@ -25,7 +32,14 @@ import { buildPersonalizationBlock } from './writing-context-resolver.js';
  * Never logs custom rules or instructions, and never deletes Personal Dictionary entries.
  */
 export class PersonalizationService {
-  constructor(private readonly repository: PersonalizationRepository) {}
+  private readonly detectAppCategory: (() => ApplicationCategory | null) | undefined;
+
+  constructor(
+    private readonly repository: PersonalizationRepository,
+    options: PersonalizationServiceOptions = {},
+  ) {
+    this.detectAppCategory = options.detectAppCategory;
+  }
 
   getPreferences(): WritingPreferences {
     return this.repository.getPreferences();
@@ -162,11 +176,72 @@ export class PersonalizationService {
     return result;
   }
 
+  detectAppContext(): DetectedAppContext {
+    const prefs = this.repository.getPreferences();
+    if (!prefs.applicationContextEnabled) {
+      return {
+        status: 'disabled',
+        category: 'unknown',
+        resolvedContextId: prefs.defaultContextId,
+        source: 'default',
+      };
+    }
+
+    if (!this.detectAppCategory) {
+      return {
+        status: 'unavailable',
+        category: 'unknown',
+        resolvedContextId: prefs.defaultContextId,
+        source: 'fallback',
+      };
+    }
+
+    try {
+      const category = this.detectAppCategory();
+      if (!category) {
+        return {
+          status: 'unavailable',
+          category: 'unknown',
+          resolvedContextId: prefs.defaultContextId,
+          source: 'fallback',
+        };
+      }
+      if (category === 'unknown') {
+        return {
+          status: 'detected',
+          category: 'unknown',
+          resolvedContextId: prefs.defaultContextId,
+          source: 'fallback',
+        };
+      }
+      return {
+        status: 'detected',
+        category,
+        resolvedContextId: mapCategoryToContextId(category, prefs.defaultContextId),
+        source: 'detected',
+      };
+    } catch {
+      return {
+        status: 'unavailable',
+        category: 'unknown',
+        resolvedContextId: prefs.defaultContextId,
+        source: 'fallback',
+      };
+    }
+  }
+
   getPersonalizationBlock(contextId?: string): string {
+    const prefs = this.repository.getPreferences();
+    // Explicit manual context selection always wins over automatic app detection.
+    const effectiveContextId =
+      contextId ??
+      (prefs.applicationContextEnabled
+        ? this.detectAppContext().resolvedContextId
+        : prefs.defaultContextId);
     return buildPersonalizationBlock(
-      this.repository.getPreferences(),
+      prefs,
       this.repository.listCustomContexts(),
-      contextId,
+      effectiveContextId,
     );
   }
 

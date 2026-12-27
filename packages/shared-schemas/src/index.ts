@@ -68,8 +68,12 @@ export {
 } from './insertion.js';
 
 export {
+  AppContextDetectionStatusSchema,
+  AppContextSourceSchema,
+  ApplicationCategorySchema,
   CreateCustomContextSchema,
   DeleteCustomContextResultSchema,
+  DetectedAppContextSchema,
   PersonalizationIdRequestSchema,
   UpdateCustomContextSchema,
   UpdateWritingPreferencesSchema,

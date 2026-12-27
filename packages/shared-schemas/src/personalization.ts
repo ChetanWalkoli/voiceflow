@@ -6,6 +6,33 @@ const MAX_CTX_NAME = 60;
 const MAX_CTX_DESC = 200;
 const MAX_CTX_INSTR = 500;
 
+export const ApplicationCategorySchema = z.enum([
+  'code-editor',
+  'email',
+  'document-editor',
+  'messaging',
+  'general-text-editor',
+  'browser',
+  'unknown',
+]);
+
+export const AppContextDetectionStatusSchema = z.enum([
+  'disabled',
+  'detected',
+  'unavailable',
+]);
+
+export const AppContextSourceSchema = z.enum(['detected', 'default', 'fallback']);
+
+export const DetectedAppContextSchema = z
+  .object({
+    status: AppContextDetectionStatusSchema,
+    category: ApplicationCategorySchema,
+    resolvedContextId: z.string().trim().min(1).max(128),
+    source: AppContextSourceSchema,
+  })
+  .strict();
+
 export const WritingPreferredLanguageSchema = z.enum([
   'en',
   'hi',

@@ -24,6 +24,7 @@ import { ConversationService } from '../services/conversation/conversation-servi
 import { GeminiConversationProvider } from '../services/conversation/gemini-conversation-provider.js';
 import { DictionaryRepository } from '../services/dictionary/dictionary-repository.js';
 import { DictionaryService } from '../services/dictionary/dictionary-service.js';
+import { WindowsAppMetadataProvider } from '../services/personalization/app-metadata-provider.js';
 import { PersonalizationRepository } from '../services/personalization/personalization-repository.js';
 import { PersonalizationService } from '../services/personalization/personalization-service.js';
 import { CredentialManager } from '../services/speech/credential-manager.js';
@@ -213,8 +214,15 @@ export class AppLifecycle {
     const dictionaryRepository = new DictionaryRepository(db);
     const dictionaryService = new DictionaryService(dictionaryRepository);
     const personalizationRepository = new PersonalizationRepository(db);
+    const appMetadataProvider = new WindowsAppMetadataProvider({
+      targetManager: targetWindowManager,
+      bridge: win32Bridge,
+    });
     const personalizationService = new PersonalizationService(
       personalizationRepository,
+      {
+        detectAppCategory: () => appMetadataProvider.detectCategory(),
+      },
     );
     const geminiCredentialManager = new GeminiCredentialManager();
     const geminiProvider = new GeminiProvider();

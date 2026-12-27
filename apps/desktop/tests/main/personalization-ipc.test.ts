@@ -45,6 +45,12 @@ function makeService(): PersonalizationService {
       enabled: input.enabled ?? true,
     })),
     deleteContext: vi.fn((id: string) => ({ deleted: true, id })),
+    detectAppContext: vi.fn(() => ({
+      status: 'disabled',
+      category: 'unknown',
+      resolvedContextId: 'general',
+      source: 'default',
+    })),
     getPersonalizationBlock: vi.fn(() => ''),
   } as unknown as PersonalizationService;
 }

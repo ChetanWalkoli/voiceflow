@@ -115,6 +115,9 @@
 - `conversations-page.test.tsx`: empty state, send message & render response, safe unavailable `BrowserTtsService` handling, stale utterance callback token guard.
 - `speech-routing-isolation.test.ts`: single microphone ownership (`voice_typing` vs `conversation`), actionable conflict errors, safe handoff after release, strict routing isolation preventing conversation transcripts from reaching `TextInsertionManager` / `TranscriptionHistoryService`, late audio chunk rejection, idempotent `dispose()`.
 
+### Feature 15 (Application-Aware Writing Context)
+- `app-aware-writing.test.ts`: case-insensitive basename categorization, path/unknown rejection, own-PID exclusion, closed-window rejection, disabled toggle skips detection, provider failure fallback, manual override precedence, zero executable/PID/category leakage into Gemini prompt blocks.
+
 > Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 
 ## 3. Acceptance Criteria Rules

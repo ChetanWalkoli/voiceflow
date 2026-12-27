@@ -366,6 +366,9 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
       (_event, rawRequest: unknown) =>
         personalizationHandlers.deleteContext(rawRequest),
     );
+    ipcMain.handle(IPC_CHANNELS.PERSONALIZATION_DETECT_APP_CONTEXT, () =>
+      personalizationHandlers.detectAppContext(),
+    );
   }
 
   if (options.conversationService) {
@@ -466,6 +469,7 @@ export function unregisterIpcHandlers(): void {
   ipcMain.removeHandler(IPC_CHANNELS.PERSONALIZATION_CREATE_CONTEXT);
   ipcMain.removeHandler(IPC_CHANNELS.PERSONALIZATION_UPDATE_CONTEXT);
   ipcMain.removeHandler(IPC_CHANNELS.PERSONALIZATION_DELETE_CONTEXT);
+  ipcMain.removeHandler(IPC_CHANNELS.PERSONALIZATION_DETECT_APP_CONTEXT);
   ipcMain.removeHandler(IPC_CHANNELS.CONVERSATION_LIST);
   ipcMain.removeHandler(IPC_CHANNELS.CONVERSATION_CREATE);
   ipcMain.removeHandler(IPC_CHANNELS.CONVERSATION_GET);

@@ -55,8 +55,12 @@ export type {
 export {
   DEFAULT_WRITING_PREFERENCES,
   PERSONALIZATION_LIMITS,
+  type AppContextDetectionStatus,
+  type AppContextSource,
+  type ApplicationCategory,
   type CreateCustomContextInput,
   type DeleteCustomContextResult,
+  type DetectedAppContext,
   type UpdateCustomContextInput,
   type UpdateWritingPreferencesInput,
   type WritingContextDescriptor,

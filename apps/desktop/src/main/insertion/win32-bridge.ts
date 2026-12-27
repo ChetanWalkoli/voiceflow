@@ -1,3 +1,4 @@
+import { basename } from 'node:path';
 import type KoffiModule from 'koffi';
 import { logger } from '../services/logger.js';
 
@@ -10,6 +11,7 @@ export interface NativeForegroundWindow {
 export interface Win32BridgeLike {
   isSupported: () => boolean;
   getForegroundWindow: () => NativeForegroundWindow | null;
+  getProcessBasename?: (processId: number) => string | null;
   isWindowValid: (handle: string) => boolean;
   focusWindow: (handle: string) => boolean;
   sendCtrlV: () => boolean;
@@ -22,6 +24,7 @@ interface KoffiUser32Bindings {
   GetWindowTextW: (hwnd: unknown, buf: Buffer, maxCount: number) => number;
   GetWindowThreadProcessId: (hwnd: unknown, pidOut: Uint32Array) => number;
   SendInput: (cInputs: number, pInputs: Buffer, cbSize: number) => number;
+  getProcessImageName: (processId: number) => string | null;
   hwndToString: (hwnd: unknown) => string;
   stringToHwnd: (handle: string) => unknown;
 }
@@ -82,6 +85,26 @@ export class Win32Bridge implements Win32BridgeLike {
     const processId = pidOut[0] ?? 0;
 
     return { handle, title, processId };
+  }
+
+  getProcessBasename(processId: number): string | null {
+    if (!Number.isInteger(processId) || processId <= 0) {
+      return null;
+    }
+    const api = this.ensureBindings();
+    if (!api) {
+      return null;
+    }
+    try {
+      const fullPath = api.getProcessImageName(processId);
+      if (!fullPath) {
+        return null;
+      }
+      const name = basename(fullPath).trim().toLowerCase();
+      return name.length > 0 ? name : null;
+    } catch {
+      return null;
+    }
   }
 
   isWindowValid(handle: string): boolean {
@@ -163,6 +186,15 @@ export class Win32Bridge implements Win32BridgeLike {
       const SendInput = user32.func(
         'uint32 __stdcall SendInput(uint32 cInputs, void* pInputs, int cbSize)',
       );
+      const kernel32 = koffi.load('kernel32.dll');
+      const OpenProcess = kernel32.func(
+        'uintptr_t __stdcall OpenProcess(uint32 dwDesiredAccess, int bInheritHandle, uint32 dwProcessId)',
+      );
+      const QueryFullProcessImageNameW = kernel32.func(
+        'int __stdcall QueryFullProcessImageNameW(uintptr_t hProcess, uint32 dwFlags, void* lpExeName, _Inout_ uint32* lpdwSize)',
+      );
+      const CloseHandle = kernel32.func('int __stdcall CloseHandle(uintptr_t hObject)');
+      const PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
 
       this.bindings = {
         GetForegroundWindow: () => GetForegroundWindow(),
@@ -173,6 +205,24 @@ export class Win32Bridge implements Win32BridgeLike {
           Number(GetWindowThreadProcessId(hwnd, pidOut)),
         SendInput: (cInputs, pInputs, cbSize) =>
           Number(SendInput(cInputs, pInputs, cbSize)),
+        getProcessImageName: (pid) => {
+          const handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+          if (!handle) {
+            return null;
+          }
+          try {
+            const sizeBuf = new Uint32Array([512]);
+            const pathBuf = Buffer.alloc(512 * 2);
+            const ok = Number(QueryFullProcessImageNameW(handle, 0, pathBuf, sizeBuf));
+            if (ok === 0) {
+              return null;
+            }
+            const chars = sizeBuf[0] ?? 0;
+            return chars > 0 ? pathBuf.toString('utf16le', 0, chars * 2) : null;
+          } finally {
+            CloseHandle(handle);
+          }
+        },
         hwndToString: (hwnd) => String(hwnd),
         stringToHwnd: (handle) => BigInt(handle),
       };

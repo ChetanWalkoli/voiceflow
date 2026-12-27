@@ -1,6 +1,7 @@
 import {
   CreateCustomContextSchema,
   DeleteCustomContextResultSchema,
+  DetectedAppContextSchema,
   PersonalizationIdRequestSchema,
   UpdateCustomContextSchema,
   UpdateWritingPreferencesSchema,
@@ -31,5 +32,7 @@ export function createPersonalizationIpcHandlers(service: PersonalizationService
       const parsed = PersonalizationIdRequestSchema.parse(rawRequest);
       return DeleteCustomContextResultSchema.parse(service.deleteContext(parsed.id));
     },
+    detectAppContext: () =>
+      DetectedAppContextSchema.parse(service.detectAppContext()),
   };
 }

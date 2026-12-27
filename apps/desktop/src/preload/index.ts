@@ -89,6 +89,7 @@ import {
   UpdateDictionaryEntrySchema,
   CreateCustomContextSchema,
   DeleteCustomContextResultSchema,
+  DetectedAppContextSchema,
   PersonalizationIdRequestSchema,
   UpdateCustomContextSchema,
   UpdateWritingPreferencesSchema,
@@ -547,6 +548,12 @@ const voiceflowApi: VoiceflowApi = {
         validated,
       );
       return DeleteCustomContextResultSchema.parse(result);
+    },
+    detectAppContext: async () => {
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.PERSONALIZATION_DETECT_APP_CONTEXT,
+      );
+      return DetectedAppContextSchema.parse(result);
     },
   },
   conversation: {

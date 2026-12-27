@@ -90,6 +90,12 @@ describe('PersonalizationSection UI', () => {
           contextsState = contextsState.filter((c) => c.id !== id);
           return { deleted: true, id };
         }),
+        detectAppContext: vi.fn().mockResolvedValue({
+          status: 'disabled',
+          category: 'unknown',
+          resolvedContextId: 'general',
+          source: 'default',
+        }),
       },
     } as unknown as VoiceflowApi;
 

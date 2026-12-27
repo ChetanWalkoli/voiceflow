@@ -33,6 +33,7 @@ import type { TextInsertionResult, TextInsertionStatus } from './insertion.js';
 import type {
   CreateCustomContextInput,
   DeleteCustomContextResult,
+  DetectedAppContext,
   UpdateCustomContextInput,
   UpdateWritingPreferencesInput,
   WritingContextDescriptor,
@@ -128,6 +129,7 @@ export const IPC_CHANNELS = {
   PERSONALIZATION_CREATE_CONTEXT: 'personalization:create-context',
   PERSONALIZATION_UPDATE_CONTEXT: 'personalization:update-context',
   PERSONALIZATION_DELETE_CONTEXT: 'personalization:delete-context',
+  PERSONALIZATION_DETECT_APP_CONTEXT: 'personalization:detect-app-context',
   CONVERSATION_LIST: 'conversation:list',
   CONVERSATION_CREATE: 'conversation:create',
   CONVERSATION_GET: 'conversation:get',
@@ -266,6 +268,7 @@ export interface VoiceflowApi {
     createContext: (input: CreateCustomContextInput) => Promise<WritingContextDescriptor>;
     updateContext: (input: UpdateCustomContextInput) => Promise<WritingContextDescriptor>;
     deleteContext: (request: { readonly id: string }) => Promise<DeleteCustomContextResult>;
+    detectAppContext: () => Promise<DetectedAppContext>;
   };
   readonly conversation: {
     list: (request?: {

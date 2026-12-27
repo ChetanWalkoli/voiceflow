@@ -193,6 +193,12 @@ describe('FloatingWidget UI', () => {
         createContext: vi.fn(),
         updateContext: vi.fn(),
         deleteContext: vi.fn(),
+        detectAppContext: vi.fn().mockResolvedValue({
+          status: 'disabled',
+          category: 'unknown',
+          resolvedContextId: 'general',
+          source: 'default',
+        }),
       },
       conversation: {
         list: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 30, totalPages: 0 }),

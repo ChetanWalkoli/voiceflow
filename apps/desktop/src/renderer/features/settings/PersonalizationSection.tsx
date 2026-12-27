@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   PERSONALIZATION_LIMITS,
+  type DetectedAppContext,
   type WritingContextDescriptor,
   type WritingFormality,
   type WritingLength,
@@ -16,6 +17,7 @@ import { getVoiceflowApi } from '../../lib/ipc-client';
 export function PersonalizationSection() {
   const [prefs, setPrefs] = useState<WritingPreferences | null>(null);
   const [contexts, setContexts] = useState<readonly WritingContextDescriptor[]>([]);
+  const [detectedApp, setDetectedApp] = useState<DetectedAppContext | null>(null);
   const [isLoading, setIsLoading] = useState(() => Boolean(getVoiceflowApi()));
 
   const [newRuleText, setNewRuleText] = useState('');
@@ -47,11 +49,15 @@ export function PersonalizationSection() {
     void Promise.all([
       api.personalization.getPreferences(),
       api.personalization.listContexts(),
+      typeof api.personalization.detectAppContext === 'function'
+        ? api.personalization.detectAppContext()
+        : Promise.resolve(null),
     ])
-      .then(([loadedPrefs, loadedContexts]) => {
+      .then(([loadedPrefs, loadedContexts, detected]) => {
         if (!cancelled) {
           setPrefs(loadedPrefs);
           setContexts(loadedContexts);
+          setDetectedApp(detected);
         }
       })
       .catch(() => {
@@ -84,6 +90,13 @@ export function PersonalizationSection() {
     try {
       const updated = await api.personalization.updatePreferences(patch);
       setPrefs(updated);
+      if (
+        'applicationContextEnabled' in patch &&
+        typeof api.personalization.detectAppContext === 'function'
+      ) {
+        const nextDetected = await api.personalization.detectAppContext();
+        setDetectedApp(nextDetected);
+      }
       setNotice('Personalization preferences saved.');
       return true;
     } catch (err) {
@@ -331,6 +344,32 @@ export function PersonalizationSection() {
               }
             />
           </label>
+
+          <label className="settings-row">
+            <span>Enable application-aware writing context (local metadata only)</span>
+            <input
+              type="checkbox"
+              aria-label="Enable application-aware writing context"
+              checked={prefs.applicationContextEnabled}
+              onChange={(e) =>
+                void updatePrefs({ applicationContextEnabled: e.target.checked })
+              }
+            />
+          </label>
+
+          {prefs.applicationContextEnabled ? (
+            <p className="card-body" style={{ fontSize: 12, marginTop: -4 }}>
+              {detectedApp?.status === 'detected'
+                ? `Detected category: ${detectedApp.category} (resolved context: ${detectedApp.resolvedContextId}, source: ${detectedApp.source}).`
+                : 'No active external target window captured yet. Falling back to your saved default context. Window titles and app content are never read.'}
+            </p>
+          ) : (
+            <p className="card-body" style={{ fontSize: 12, marginTop: -4 }}>
+              Automatically adapt writing suggestions to the application you&apos;re
+              working in using local executable category only. Window titles, screen
+              contents, and clipboard data are never read or sent to Gemini.
+            </p>
+          )}
 
           <label className="settings-row">
             <span>Default writing context</span>

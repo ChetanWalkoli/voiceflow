@@ -1,5 +1,25 @@
 export type WritingPreferredLanguage = 'en' | 'hi' | 'hinglish' | 'auto';
 
+export type ApplicationCategory =
+  | 'code-editor'
+  | 'email'
+  | 'document-editor'
+  | 'messaging'
+  | 'general-text-editor'
+  | 'browser'
+  | 'unknown';
+
+export type AppContextDetectionStatus = 'disabled' | 'detected' | 'unavailable';
+
+export type AppContextSource = 'detected' | 'default' | 'fallback';
+
+export interface DetectedAppContext {
+  readonly status: AppContextDetectionStatus;
+  readonly category: ApplicationCategory;
+  readonly resolvedContextId: string;
+  readonly source: AppContextSource;
+}
+
 export type WritingPreferenceTone =
   | 'professional'
   | 'friendly'
