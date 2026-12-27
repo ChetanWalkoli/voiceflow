@@ -86,10 +86,10 @@ export function createWritingIpcHandlers(
 
     execute: async (rawRequest: unknown) => {
       const envelope = WritingExecuteEnvelopeSchema.parse(rawRequest);
-      const result = await writingService.execute(
-        envelope.payload,
-        envelope.requestId ? { requestId: envelope.requestId } : {},
-      );
+      const result = await writingService.execute(envelope.payload, {
+        ...(envelope.requestId ? { requestId: envelope.requestId } : {}),
+        ...(envelope.contextId ? { contextId: envelope.contextId } : {}),
+      });
       return WritingResultSchema.parse(result);
     },
 

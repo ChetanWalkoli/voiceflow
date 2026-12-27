@@ -9,6 +9,7 @@ import { transcriptionHistoryMigration } from './007-transcription-history.js';
 import { speechProviderSettingsMigration } from './008-speech-provider-settings.js';
 import { personalDictionaryMigration } from './009-personal-dictionary.js';
 import { dictionarySettingsMigration } from './010-dictionary-settings.js';
+import { personalizationMigration } from './011-personalization.js';
 
 export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
   initialSettingsMigration,
@@ -21,4 +22,5 @@ export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
   speechProviderSettingsMigration,
   personalDictionaryMigration,
   dictionarySettingsMigration,
+  personalizationMigration,
 ];

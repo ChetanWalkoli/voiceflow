@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import {
   IPC_CHANNELS,
   type CreateDictionaryEntryInput,
+  type CreateCustomContextInput,
   type DictionaryListQuery,
   type PingRequest,
   type SendAudioChunkRequest,
@@ -13,7 +14,9 @@ import {
   type TranscriptionHistorySearchQuery,
   type TranscriptSegment,
   type UpdateAppSettingsRequest,
+  type UpdateCustomContextInput,
   type UpdateDictionaryEntryInput,
+  type UpdateWritingPreferencesInput,
   type UpdateShortcutRequest,
   type VoiceflowApi,
   type WhisperDownloadProgress,
@@ -71,6 +74,13 @@ import {
   DictionaryPageSchema,
   DictionaryStatsSchema,
   UpdateDictionaryEntrySchema,
+  CreateCustomContextSchema,
+  DeleteCustomContextResultSchema,
+  PersonalizationIdRequestSchema,
+  UpdateCustomContextSchema,
+  UpdateWritingPreferencesSchema,
+  WritingContextDescriptorSchema,
+  WritingPreferencesSchema,
 } from '@voiceflow/shared-schemas';
 
 const voiceflowApi: VoiceflowApi = {
@@ -391,6 +401,7 @@ const voiceflowApi: VoiceflowApi = {
     },
     execute: async (request: {
       readonly requestId?: string;
+      readonly contextId?: string;
       readonly payload: WritingRequest;
     }) => {
       const validated = WritingExecuteEnvelopeSchema.parse(request);
@@ -471,6 +482,58 @@ const voiceflowApi: VoiceflowApi = {
     importFromFile: async () => {
       const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.DICTIONARY_IMPORT);
       return DictionaryImportResultSchema.parse(result);
+    },
+  },
+  personalization: {
+    getPreferences: async () => {
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.PERSONALIZATION_GET_PREFERENCES,
+      );
+      return WritingPreferencesSchema.parse(result);
+    },
+    updatePreferences: async (input: UpdateWritingPreferencesInput) => {
+      const validated = UpdateWritingPreferencesSchema.parse(input);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.PERSONALIZATION_UPDATE_PREFERENCES,
+        validated,
+      );
+      return WritingPreferencesSchema.parse(result);
+    },
+    resetPreferences: async () => {
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.PERSONALIZATION_RESET_PREFERENCES,
+      );
+      return WritingPreferencesSchema.parse(result);
+    },
+    listContexts: async () => {
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.PERSONALIZATION_LIST_CONTEXTS,
+      );
+      return WritingContextDescriptorSchema.array().parse(result);
+    },
+    createContext: async (input: CreateCustomContextInput) => {
+      const validated = CreateCustomContextSchema.parse(input);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.PERSONALIZATION_CREATE_CONTEXT,
+        validated,
+      );
+      return WritingContextDescriptorSchema.parse(result);
+    },
+    updateContext: async (input: UpdateCustomContextInput) => {
+      const validated = UpdateCustomContextSchema.parse(input);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.PERSONALIZATION_UPDATE_CONTEXT,
+        validated,
+      );
+      return WritingContextDescriptorSchema.parse(result);
+    },
+    deleteContext: async (request: { readonly id: string }) => {
+      const validated = PersonalizationIdRequestSchema.parse(request);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.PERSONALIZATION_DELETE_CONTEXT,
+        validated,
+      );
+      return DeleteCustomContextResultSchema.parse(result);
     },
   },
 };

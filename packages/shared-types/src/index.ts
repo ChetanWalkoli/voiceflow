@@ -53,6 +53,23 @@ export type {
 } from './insertion.js';
 
 export {
+  DEFAULT_WRITING_PREFERENCES,
+  PERSONALIZATION_LIMITS,
+  type CreateCustomContextInput,
+  type DeleteCustomContextResult,
+  type UpdateCustomContextInput,
+  type UpdateWritingPreferencesInput,
+  type WritingContextDescriptor,
+  type WritingFormality,
+  type WritingLength,
+  type WritingPreferenceTone,
+  type WritingPreferences,
+  type WritingPreferredLanguage,
+  type WritingRule,
+  type WritingStyle,
+} from './personalization.js';
+
+export {
   DEFAULT_ACTIVATION_SHORTCUT,
   DEFAULT_APP_SETTINGS,
   type AppSettings,

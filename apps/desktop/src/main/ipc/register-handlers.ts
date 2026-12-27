@@ -4,6 +4,7 @@ import type { SettingsRepository } from '../database/repositories/settings-repos
 import type { TranscriptionHistoryService } from '../history/transcription-history-service.js';
 import type { TextInsertionManager } from '../insertion/text-insertion-manager.js';
 import type { DictionaryService } from '../services/dictionary/dictionary-service.js';
+import type { PersonalizationService } from '../services/personalization/personalization-service.js';
 import type { ShortcutManager } from '../shortcuts/shortcut-manager.js';
 import type { CredentialManager } from '../services/speech/credential-manager.js';
 import type { SpeechSessionManager } from '../services/speech/speech-session-manager.js';
@@ -17,6 +18,7 @@ import { getAppInfo, getAppStatus, handlePing } from './app-handlers.js';
 import { createDictionaryIpcHandlers } from './dictionary-handlers.js';
 import { createHistoryIpcHandlers } from './history-handlers.js';
 import { createInsertionIpcHandlers } from './insertion-handlers.js';
+import { createPersonalizationIpcHandlers } from './personalization-handlers.js';
 import { createSettingsIpcHandlers } from './settings-handlers.js';
 import { createShortcutsIpcHandlers } from './shortcuts-handlers.js';
 import { createSpeechIpcHandlers } from './speech-handlers.js';
@@ -39,6 +41,7 @@ export interface RegisterIpcOptions {
   readonly geminiProvider?: GeminiProvider;
   readonly writingService?: WritingIntelligenceService;
   readonly dictionaryService?: DictionaryService;
+  readonly personalizationService?: PersonalizationService;
   readonly onOpenMainWindow?: () => void;
   readonly onThemeChanged?: (theme: ThemeMode) => void;
 }
@@ -328,6 +331,40 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
     );
   }
 
+  if (options.personalizationService) {
+    const personalizationHandlers = createPersonalizationIpcHandlers(
+      options.personalizationService,
+    );
+
+    ipcMain.handle(IPC_CHANNELS.PERSONALIZATION_GET_PREFERENCES, () =>
+      personalizationHandlers.getPreferences(),
+    );
+    ipcMain.handle(
+      IPC_CHANNELS.PERSONALIZATION_UPDATE_PREFERENCES,
+      (_event, rawInput: unknown) =>
+        personalizationHandlers.updatePreferences(rawInput),
+    );
+    ipcMain.handle(IPC_CHANNELS.PERSONALIZATION_RESET_PREFERENCES, () =>
+      personalizationHandlers.resetPreferences(),
+    );
+    ipcMain.handle(IPC_CHANNELS.PERSONALIZATION_LIST_CONTEXTS, () =>
+      personalizationHandlers.listContexts(),
+    );
+    ipcMain.handle(
+      IPC_CHANNELS.PERSONALIZATION_CREATE_CONTEXT,
+      (_event, rawInput: unknown) => personalizationHandlers.createContext(rawInput),
+    );
+    ipcMain.handle(
+      IPC_CHANNELS.PERSONALIZATION_UPDATE_CONTEXT,
+      (_event, rawInput: unknown) => personalizationHandlers.updateContext(rawInput),
+    );
+    ipcMain.handle(
+      IPC_CHANNELS.PERSONALIZATION_DELETE_CONTEXT,
+      (_event, rawRequest: unknown) =>
+        personalizationHandlers.deleteContext(rawRequest),
+    );
+  }
+
   handlersRegistered = true;
   logger.info('Allowlisted IPC handlers registered');
 }
@@ -380,5 +417,12 @@ export function unregisterIpcHandlers(): void {
   ipcMain.removeHandler(IPC_CHANNELS.DICTIONARY_GET_STATS);
   ipcMain.removeHandler(IPC_CHANNELS.DICTIONARY_EXPORT);
   ipcMain.removeHandler(IPC_CHANNELS.DICTIONARY_IMPORT);
+  ipcMain.removeHandler(IPC_CHANNELS.PERSONALIZATION_GET_PREFERENCES);
+  ipcMain.removeHandler(IPC_CHANNELS.PERSONALIZATION_UPDATE_PREFERENCES);
+  ipcMain.removeHandler(IPC_CHANNELS.PERSONALIZATION_RESET_PREFERENCES);
+  ipcMain.removeHandler(IPC_CHANNELS.PERSONALIZATION_LIST_CONTEXTS);
+  ipcMain.removeHandler(IPC_CHANNELS.PERSONALIZATION_CREATE_CONTEXT);
+  ipcMain.removeHandler(IPC_CHANNELS.PERSONALIZATION_UPDATE_CONTEXT);
+  ipcMain.removeHandler(IPC_CHANNELS.PERSONALIZATION_DELETE_CONTEXT);
   handlersRegistered = false;
 }

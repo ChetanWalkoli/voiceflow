@@ -54,6 +54,22 @@ export {
 } from './insertion.js';
 
 export {
+  CreateCustomContextSchema,
+  DeleteCustomContextResultSchema,
+  PersonalizationIdRequestSchema,
+  UpdateCustomContextSchema,
+  UpdateWritingPreferencesSchema,
+  WritingContextDescriptorSchema,
+  WritingFormalitySchema,
+  WritingLengthSchema,
+  WritingPreferenceToneSchema,
+  WritingPreferencesSchema,
+  WritingPreferredLanguageSchema,
+  WritingRuleSchema,
+  WritingStyleSchema,
+} from './personalization.js';
+
+export {
   AppSettingsSchema,
   InterfaceLanguageSchema,
   SettingsKeySchema,

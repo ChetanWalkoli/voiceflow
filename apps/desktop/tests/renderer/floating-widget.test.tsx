@@ -174,6 +174,26 @@ describe('FloatingWidget UI', () => {
         exportToFile: vi.fn(),
         importFromFile: vi.fn(),
       },
+      personalization: {
+        getPreferences: vi.fn().mockResolvedValue({
+          preferredLanguage: 'auto',
+          defaultTone: 'professional',
+          formality: 'balanced',
+          responseLength: 'concise',
+          writingStyle: 'natural',
+          personalizationEnabled: true,
+          applicationContextEnabled: false,
+          defaultContextId: 'general',
+          customRules: [],
+          updatedAt: 0,
+        }),
+        updatePreferences: vi.fn(),
+        resetPreferences: vi.fn(),
+        listContexts: vi.fn().mockResolvedValue([]),
+        createContext: vi.fn(),
+        updateContext: vi.fn(),
+        deleteContext: vi.fn(),
+      },
     };
 
     Object.defineProperty(window, 'voiceflow', {

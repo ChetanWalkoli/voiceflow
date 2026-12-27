@@ -21,6 +21,8 @@ import { applyContentSecurityPolicy } from '../security/web-security.js';
 import { logger } from '../services/logger.js';
 import { DictionaryRepository } from '../services/dictionary/dictionary-repository.js';
 import { DictionaryService } from '../services/dictionary/dictionary-service.js';
+import { PersonalizationRepository } from '../services/personalization/personalization-repository.js';
+import { PersonalizationService } from '../services/personalization/personalization-service.js';
 import { CredentialManager } from '../services/speech/credential-manager.js';
 import { SpeechSessionManager } from '../services/speech/speech-session-manager.js';
 import { WhisperLocalProvider } from '../services/speech/whisper/whisper-local-provider.js';
@@ -207,6 +209,10 @@ export class AppLifecycle {
     const credentialManager = new CredentialManager();
     const dictionaryRepository = new DictionaryRepository(db);
     const dictionaryService = new DictionaryService(dictionaryRepository);
+    const personalizationRepository = new PersonalizationRepository(db);
+    const personalizationService = new PersonalizationService(
+      personalizationRepository,
+    );
     const geminiCredentialManager = new GeminiCredentialManager();
     const geminiProvider = new GeminiProvider();
     const writingService = new WritingIntelligenceService({
@@ -218,6 +224,13 @@ export class AppLifecycle {
             return '';
           }
           return dictionaryService.getGeminiTerminologyBlock();
+        } catch {
+          return '';
+        }
+      },
+      getPersonalizationBlock: (contextId) => {
+        try {
+          return personalizationService.getPersonalizationBlock(contextId);
         } catch {
           return '';
         }
@@ -352,6 +365,7 @@ export class AppLifecycle {
       geminiProvider,
       writingService,
       dictionaryService,
+      personalizationService,
       onOpenMainWindow: () => {
         this.deps.windowManager.focusOrCreateMainWindow();
       },

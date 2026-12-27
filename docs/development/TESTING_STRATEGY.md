@@ -101,6 +101,13 @@
 - `dictionary-ipc.test.ts`: strict Zod validation for CRUD and rejection of invalid categories/unknown fields.
 - `dictionary-page.test.tsx`: list rendering, Add Word flow, and inline confirmed deletion.
 
+### Feature 13 (Context-Aware Writing & Personalization)
+- `personalization-repository.test.ts`: migration `011`, privacy-conscious defaults (`applicationContextEnabled: false`), preference update/reset, custom context CRUD, duplicate name rejection (case-insensitive including built-ins), max 10 limit, 2,000-char combined rules limit, deleted default context fallback to `general`, v10 → v11 upgrade preserving `personal_dictionary` rows, migration idempotency.
+- `writing-context-resolver.test.ts`: disabled personalization returns `''`, saved preferences for `general`, explicit context precedence, XML closing-tag escaping, combined rules character cap.
+- `personalization-ipc.test.ts`: strict Zod validation, unknown field rejection, and delegation for preference/context IPC handlers.
+- `personalization-writing-integration.test.ts`: all 6 Gemini operations (`grammar`, `rewrite`, `tone`, `translate`, `summarize`, `expand`) with mocked `GeminiProvider`, explicit option override, manual context override, dictionary terminology preservation, disabled personalization, untrusted delimiter boundary, cancel/concurrency lock.
+- `personalization-section.test.tsx`: built-in contexts display, rule limits, rule toggle/edit/delete, custom context confirmed deletion.
+
 > Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 
 ## 3. Acceptance Criteria Rules

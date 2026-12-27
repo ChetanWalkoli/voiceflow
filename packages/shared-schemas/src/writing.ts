@@ -170,6 +170,7 @@ export const GeminiValidateResultSchema = z
 export const WritingExecuteEnvelopeSchema = z
   .object({
     requestId: z.string().min(1).max(128).optional(),
+    contextId: z.string().trim().min(1).max(128).optional(),
     payload: WritingRequestSchema,
   })
   .strict();

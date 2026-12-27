@@ -33,10 +33,12 @@ export interface WritingIntelligenceServiceOptions {
   readonly responseValidator?: WritingResponseValidator;
   readonly isModelSupported?: (modelId: string) => modelId is GeminiModelId;
   readonly getDictionaryBlock?: () => string;
+  readonly getPersonalizationBlock?: (contextId?: string) => string;
 }
 
 export interface ExecuteWritingOptions {
   readonly requestId?: string;
+  readonly contextId?: string;
   readonly abortSignal?: AbortSignal;
 }
 
@@ -77,6 +79,7 @@ export class WritingIntelligenceService {
   private readonly responseValidator: WritingResponseValidator;
   private readonly isModelSupported: (modelId: string) => modelId is GeminiModelId;
   private readonly getDictionaryBlock: () => string;
+  private readonly getPersonalizationBlock: (contextId?: string) => string;
   private activeRequestId: string | null = null;
   private activeController: AbortController | null = null;
 
@@ -88,6 +91,7 @@ export class WritingIntelligenceService {
     this.responseValidator = options.responseValidator ?? new WritingResponseValidator();
     this.isModelSupported = options.isModelSupported ?? isSupportedGeminiModel;
     this.getDictionaryBlock = options.getDictionaryBlock ?? (() => '');
+    this.getPersonalizationBlock = options.getPersonalizationBlock ?? (() => '');
   }
 
   isBusy(): boolean {
@@ -202,7 +206,12 @@ export class WritingIntelligenceService {
 
     try {
       const dictionaryBlock = this.getDictionaryBlock();
-      const prompt = this.promptBuilder.build(request, dictionaryBlock);
+      const personalizationBlock = this.getPersonalizationBlock(options.contextId);
+      const prompt = this.promptBuilder.build(
+        request,
+        dictionaryBlock,
+        personalizationBlock,
+      );
       const providerResult = await this.provider.generate({
         apiKey,
         modelId: request.modelId,

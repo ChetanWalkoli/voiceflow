@@ -7,6 +7,7 @@ import { GeminiSection } from './GeminiSection';
 import { GlobalShortcutSection } from './GlobalShortcutSection';
 import { MicrophoneSection } from './MicrophoneSection';
 import { OfflineWhisperSection } from './OfflineWhisperSection';
+import { PersonalizationSection } from './PersonalizationSection';
 import { TextInsertionSection } from './TextInsertionSection';
 import type { InterfaceLanguage, ThemeMode } from '@voiceflow/shared-types';
 
@@ -80,6 +81,8 @@ export function SettingsPage() {
       <GeminiSection />
 
       <DictionarySettingsSection />
+
+      <PersonalizationSection />
 
       <Card title="General Preferences">
         <p className="card-body">

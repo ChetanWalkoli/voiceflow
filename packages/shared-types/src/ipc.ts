@@ -18,6 +18,14 @@ import type {
 } from './history.js';
 import type { TextInsertionResult, TextInsertionStatus } from './insertion.js';
 import type {
+  CreateCustomContextInput,
+  DeleteCustomContextResult,
+  UpdateCustomContextInput,
+  UpdateWritingPreferencesInput,
+  WritingContextDescriptor,
+  WritingPreferences,
+} from './personalization.js';
+import type {
   WhisperDownloadProgress,
   WhisperModelId,
   WhisperRuntimeStatus,
@@ -100,6 +108,13 @@ export const IPC_CHANNELS = {
   DICTIONARY_GET_STATS: 'dictionary:get-stats',
   DICTIONARY_EXPORT: 'dictionary:export',
   DICTIONARY_IMPORT: 'dictionary:import',
+  PERSONALIZATION_GET_PREFERENCES: 'personalization:get-preferences',
+  PERSONALIZATION_UPDATE_PREFERENCES: 'personalization:update-preferences',
+  PERSONALIZATION_RESET_PREFERENCES: 'personalization:reset-preferences',
+  PERSONALIZATION_LIST_CONTEXTS: 'personalization:list-contexts',
+  PERSONALIZATION_CREATE_CONTEXT: 'personalization:create-context',
+  PERSONALIZATION_UPDATE_CONTEXT: 'personalization:update-context',
+  PERSONALIZATION_DELETE_CONTEXT: 'personalization:delete-context',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -201,6 +216,7 @@ export interface VoiceflowApi {
     getModels: () => Promise<readonly GeminiModelDescriptor[]>;
     execute: (request: {
       readonly requestId?: string;
+      readonly contextId?: string;
       readonly payload: WritingRequest;
     }) => Promise<WritingResult>;
     cancel: (request?: { readonly requestId?: string }) => Promise<{
@@ -216,5 +232,14 @@ export interface VoiceflowApi {
     getStats: () => Promise<DictionaryStats>;
     exportToFile: () => Promise<{ readonly ok: boolean; readonly cancelled: boolean; readonly error: string | null }>;
     importFromFile: () => Promise<DictionaryImportResult>;
+  };
+  readonly personalization: {
+    getPreferences: () => Promise<WritingPreferences>;
+    updatePreferences: (input: UpdateWritingPreferencesInput) => Promise<WritingPreferences>;
+    resetPreferences: () => Promise<WritingPreferences>;
+    listContexts: () => Promise<readonly WritingContextDescriptor[]>;
+    createContext: (input: CreateCustomContextInput) => Promise<WritingContextDescriptor>;
+    updateContext: (input: UpdateCustomContextInput) => Promise<WritingContextDescriptor>;
+    deleteContext: (request: { readonly id: string }) => Promise<DeleteCustomContextResult>;
   };
 }

@@ -4,6 +4,7 @@ import {
   type GeminiCredentialStatus,
   type GeminiModelDescriptor,
   type GeminiModelId,
+  type WritingContextDescriptor,
   type WritingOperation,
   type WritingRequest,
   type WritingRewriteStyle,
@@ -56,6 +57,8 @@ export function WritingPage() {
   const [credStatus, setCredStatus] = useState<GeminiCredentialStatus | null>(null);
   const [models, setModels] = useState<readonly GeminiModelDescriptor[]>([]);
   const [modelId, setModelId] = useState<GeminiModelId>('gemini-3.5-flash-lite');
+  const [contexts, setContexts] = useState<readonly WritingContextDescriptor[]>([]);
+  const [contextId, setContextId] = useState<string>('general');
 
   const [inputText, setInputText] = useState(() => writingDraftText);
   const [operation, setOperation] = useState<WritingOperation>('grammar');
@@ -108,6 +111,30 @@ export function WritingPage() {
         }
       });
 
+    if (api.personalization && typeof api.personalization.listContexts === 'function') {
+      void Promise.all([
+        api.personalization.listContexts(),
+        typeof api.personalization.getPreferences === 'function'
+          ? api.personalization.getPreferences()
+          : Promise.resolve(null),
+      ])
+        .then(([ctxList, loadedPrefs]) => {
+          if (cancelled) {
+            return;
+          }
+          setContexts(ctxList);
+          if (
+            loadedPrefs?.defaultContextId &&
+            ctxList.some((ctx) => ctx.id === loadedPrefs.defaultContextId && ctx.enabled)
+          ) {
+            setContextId(loadedPrefs.defaultContextId);
+          }
+        })
+        .catch(() => {
+          // Non-fatal: keep General fallback
+        });
+    }
+
     return () => {
       cancelled = true;
     };
@@ -147,6 +174,7 @@ export function WritingPage() {
     try {
       const result = await api.writing.execute({
         requestId,
+        ...(contextId ? { contextId } : {}),
         payload: buildRequest(),
       });
 
@@ -236,6 +264,8 @@ export function WritingPage() {
     inputText.trim().length > 0 &&
     !isInputTooLong;
 
+  const selectedContext = contexts.find((ctx) => ctx.id === contextId) ?? null;
+
   return (
     <>
       {isMissingKey ? (
@@ -301,6 +331,25 @@ export function WritingPage() {
                   ))}
                 </select>
               </label>
+
+              {contexts.length > 0 ? (
+                <label className="settings-row" style={{ gap: 8 }}>
+                  <span>Context</span>
+                  <select
+                    className="settings-select"
+                    aria-label="Writing context"
+                    value={contextId}
+                    disabled={isGenerating}
+                    onChange={(event) => setContextId(event.target.value)}
+                  >
+                    {contexts.map((ctx) => (
+                      <option key={ctx.id} value={ctx.id}>
+                        {ctx.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
 
               {operation === 'rewrite' ? (
                 <label className="settings-row" style={{ gap: 8 }}>
@@ -374,6 +423,21 @@ export function WritingPage() {
                 </label>
               ) : null}
             </div>
+
+            {selectedContext ? (
+              <p
+                className="card-body"
+                data-testid="selected-context-preview"
+                style={{ fontSize: 12, marginTop: -4, marginBottom: 6 }}
+              >
+                Context: <strong>{selectedContext.name}</strong> ({selectedContext.tone}
+                {' · '}
+                {selectedContext.formality}
+                {' · '}
+                {selectedContext.writingStyle})
+                {selectedContext.description ? ` — ${selectedContext.description}` : ''}
+              </p>
+            ) : null}
 
             <textarea
               className="writing-textarea"
