@@ -1,4 +1,18 @@
 export {
+  CancelConversationSchema,
+  ConversationIdRequestSchema,
+  ConversationListQuerySchema,
+  ConversationMessageRoleSchema,
+  ConversationMessagesQuerySchema,
+  ConversationModelIdSchema,
+  ConversationStatusSchema,
+  CreateConversationSchema,
+  RenameConversationSchema,
+  SendConversationMessageSchema,
+  UpdateConversationSettingsSchema,
+} from './conversation.js';
+
+export {
   AppInfoSchema,
   AppStatusSchema,
   PingRequestSchema,

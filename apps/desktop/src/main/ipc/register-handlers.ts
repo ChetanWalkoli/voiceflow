@@ -3,6 +3,7 @@ import { IPC_CHANNELS, type ThemeMode } from '@voiceflow/shared-types';
 import type { SettingsRepository } from '../database/repositories/settings-repository.js';
 import type { TranscriptionHistoryService } from '../history/transcription-history-service.js';
 import type { TextInsertionManager } from '../insertion/text-insertion-manager.js';
+import type { ConversationService } from '../services/conversation/conversation-service.js';
 import type { DictionaryService } from '../services/dictionary/dictionary-service.js';
 import type { PersonalizationService } from '../services/personalization/personalization-service.js';
 import type { ShortcutManager } from '../shortcuts/shortcut-manager.js';
@@ -15,6 +16,7 @@ import type { WritingIntelligenceService } from '../services/writing/writing-int
 import type { FloatingWidgetManager } from '../windows/floating-widget-manager.js';
 import { logger } from '../services/logger.js';
 import { getAppInfo, getAppStatus, handlePing } from './app-handlers.js';
+import { createConversationIpcHandlers } from './conversation-handlers.js';
 import { createDictionaryIpcHandlers } from './dictionary-handlers.js';
 import { createHistoryIpcHandlers } from './history-handlers.js';
 import { createInsertionIpcHandlers } from './insertion-handlers.js';
@@ -42,6 +44,7 @@ export interface RegisterIpcOptions {
   readonly writingService?: WritingIntelligenceService;
   readonly dictionaryService?: DictionaryService;
   readonly personalizationService?: PersonalizationService;
+  readonly conversationService?: ConversationService;
   readonly onOpenMainWindow?: () => void;
   readonly onThemeChanged?: (theme: ThemeMode) => void;
 }
@@ -365,6 +368,45 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
     );
   }
 
+  if (options.conversationService) {
+    const convHandlers = createConversationIpcHandlers(options.conversationService);
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_LIST, (_event, rawQuery: unknown) =>
+      convHandlers.list(rawQuery),
+    );
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_CREATE, (_event, rawInput: unknown) =>
+      convHandlers.create(rawInput),
+    );
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_GET, (_event, rawRequest: unknown) =>
+      convHandlers.get(rawRequest),
+    );
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_RENAME, (_event, rawInput: unknown) =>
+      convHandlers.rename(rawInput),
+    );
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_DELETE, (_event, rawRequest: unknown) =>
+      convHandlers.delete(rawRequest),
+    );
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_GET_MESSAGES, (_event, rawQuery: unknown) =>
+      convHandlers.getMessages(rawQuery),
+    );
+    ipcMain.handle(
+      IPC_CHANNELS.CONVERSATION_DELETE_MESSAGE,
+      (_event, rawRequest: unknown) => convHandlers.deleteMessage(rawRequest),
+    );
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_SEND_MESSAGE, (_event, rawInput: unknown) =>
+      convHandlers.sendMessage(rawInput),
+    );
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_CANCEL, (_event, rawRequest: unknown) =>
+      convHandlers.cancel(rawRequest),
+    );
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_GET_SETTINGS, () =>
+      convHandlers.getSettings(),
+    );
+    ipcMain.handle(
+      IPC_CHANNELS.CONVERSATION_UPDATE_SETTINGS,
+      (_event, rawInput: unknown) => convHandlers.updateSettings(rawInput),
+    );
+  }
+
   handlersRegistered = true;
   logger.info('Allowlisted IPC handlers registered');
 }
@@ -424,5 +466,16 @@ export function unregisterIpcHandlers(): void {
   ipcMain.removeHandler(IPC_CHANNELS.PERSONALIZATION_CREATE_CONTEXT);
   ipcMain.removeHandler(IPC_CHANNELS.PERSONALIZATION_UPDATE_CONTEXT);
   ipcMain.removeHandler(IPC_CHANNELS.PERSONALIZATION_DELETE_CONTEXT);
+  ipcMain.removeHandler(IPC_CHANNELS.CONVERSATION_LIST);
+  ipcMain.removeHandler(IPC_CHANNELS.CONVERSATION_CREATE);
+  ipcMain.removeHandler(IPC_CHANNELS.CONVERSATION_GET);
+  ipcMain.removeHandler(IPC_CHANNELS.CONVERSATION_RENAME);
+  ipcMain.removeHandler(IPC_CHANNELS.CONVERSATION_DELETE);
+  ipcMain.removeHandler(IPC_CHANNELS.CONVERSATION_GET_MESSAGES);
+  ipcMain.removeHandler(IPC_CHANNELS.CONVERSATION_DELETE_MESSAGE);
+  ipcMain.removeHandler(IPC_CHANNELS.CONVERSATION_SEND_MESSAGE);
+  ipcMain.removeHandler(IPC_CHANNELS.CONVERSATION_CANCEL);
+  ipcMain.removeHandler(IPC_CHANNELS.CONVERSATION_GET_SETTINGS);
+  ipcMain.removeHandler(IPC_CHANNELS.CONVERSATION_UPDATE_SETTINGS);
   handlersRegistered = false;
 }

@@ -1,3 +1,4 @@
+import { ConversationsPage } from '../features/conversations/ConversationsPage';
 import { DashboardPage } from '../features/dashboard';
 import { DictionaryPage } from '../features/dictionary';
 import { HistoryPage } from '../features/history';
@@ -9,6 +10,8 @@ export function AppRouter() {
   const route = useAppStore((state) => state.route);
 
   switch (route) {
+    case 'conversations':
+      return <ConversationsPage />;
     case 'writing':
       return <WritingPage />;
     case 'history':

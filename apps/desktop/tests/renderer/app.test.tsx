@@ -284,6 +284,20 @@ function installMockBridge() {
         updateContext: vi.fn(),
         deleteContext: vi.fn(),
       },
+      conversation: {
+        list: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 30, totalPages: 0 }),
+        create: vi.fn(),
+        get: vi.fn().mockResolvedValue(null),
+        rename: vi.fn(),
+        delete: vi.fn(),
+        getMessages: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 50, totalPages: 0 }),
+        deleteMessage: vi.fn(),
+        sendMessage: vi.fn(),
+        cancel: vi.fn().mockResolvedValue({ cancelled: false }),
+        getSettings: vi.fn().mockResolvedValue({ ttsEnabled: true, ttsVoiceUri: null, ttsRate: 1.0, ttsPitch: 1.0, updatedAt: 0 }),
+        updateSettings: vi.fn(),
+        onStreamEvent: vi.fn(() => () => undefined),
+      },
     };
 
   Object.defineProperty(window, 'voiceflow', {

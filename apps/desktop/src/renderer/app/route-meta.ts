@@ -6,6 +6,13 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: AppRoute): RouteMeta {
+  if (route === 'conversations') {
+    return {
+      title: 'AI Voice Conversations',
+      description: 'Speak naturally with Gemini and hear spoken responses.',
+    };
+  }
+
   if (route === 'writing') {
     return {
       title: 'AI Writing',

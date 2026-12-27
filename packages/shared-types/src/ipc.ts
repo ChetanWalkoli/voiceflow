@@ -1,4 +1,17 @@
 import type {
+  ConversationDeleteResult,
+  ConversationMessagePage,
+  ConversationPage,
+  ConversationSettings,
+  ConversationStreamEvent,
+  ConversationSummary,
+  ConversationTurnResult,
+  CreateConversationInput,
+  RenameConversationInput,
+  SendConversationMessageInput,
+  UpdateConversationSettingsInput,
+} from './conversation.js';
+import type {
   CreateDictionaryEntryInput,
   DictionaryDeleteResult,
   DictionaryEntry,
@@ -115,6 +128,18 @@ export const IPC_CHANNELS = {
   PERSONALIZATION_CREATE_CONTEXT: 'personalization:create-context',
   PERSONALIZATION_UPDATE_CONTEXT: 'personalization:update-context',
   PERSONALIZATION_DELETE_CONTEXT: 'personalization:delete-context',
+  CONVERSATION_LIST: 'conversation:list',
+  CONVERSATION_CREATE: 'conversation:create',
+  CONVERSATION_GET: 'conversation:get',
+  CONVERSATION_RENAME: 'conversation:rename',
+  CONVERSATION_DELETE: 'conversation:delete',
+  CONVERSATION_GET_MESSAGES: 'conversation:get-messages',
+  CONVERSATION_DELETE_MESSAGE: 'conversation:delete-message',
+  CONVERSATION_SEND_MESSAGE: 'conversation:send-message',
+  CONVERSATION_CANCEL: 'conversation:cancel',
+  CONVERSATION_GET_SETTINGS: 'conversation:get-settings',
+  CONVERSATION_UPDATE_SETTINGS: 'conversation:update-settings',
+  CONVERSATION_STREAM_EVENT: 'conversation:stream-event',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -241,5 +266,33 @@ export interface VoiceflowApi {
     createContext: (input: CreateCustomContextInput) => Promise<WritingContextDescriptor>;
     updateContext: (input: UpdateCustomContextInput) => Promise<WritingContextDescriptor>;
     deleteContext: (request: { readonly id: string }) => Promise<DeleteCustomContextResult>;
+  };
+  readonly conversation: {
+    list: (request?: {
+      readonly search?: string;
+      readonly page?: number;
+      readonly pageSize?: number;
+    }) => Promise<ConversationPage>;
+    create: (input?: CreateConversationInput) => Promise<ConversationSummary>;
+    get: (request: { readonly id: string }) => Promise<ConversationSummary | null>;
+    rename: (input: RenameConversationInput) => Promise<ConversationSummary>;
+    delete: (request: { readonly id: string }) => Promise<ConversationDeleteResult>;
+    getMessages: (request: {
+      readonly conversationId: string;
+      readonly page?: number;
+      readonly pageSize?: number;
+    }) => Promise<ConversationMessagePage>;
+    deleteMessage: (request: { readonly id: string }) => Promise<ConversationDeleteResult>;
+    sendMessage: (
+      input: SendConversationMessageInput,
+    ) => Promise<ConversationTurnResult>;
+    cancel: (request?: { readonly requestId?: string }) => Promise<{
+      readonly cancelled: boolean;
+    }>;
+    getSettings: () => Promise<ConversationSettings>;
+    updateSettings: (
+      input: UpdateConversationSettingsInput,
+    ) => Promise<ConversationSettings>;
+    onStreamEvent: (listener: (event: ConversationStreamEvent) => void) => () => void;
   };
 }

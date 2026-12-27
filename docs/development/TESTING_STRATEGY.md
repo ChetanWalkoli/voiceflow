@@ -108,6 +108,12 @@
 - `personalization-writing-integration.test.ts`: all 6 Gemini operations (`grammar`, `rewrite`, `tone`, `translate`, `summarize`, `expand`) with mocked `GeminiProvider`, explicit option override, manual context override, dictionary terminology preservation, disabled personalization, untrusted delimiter boundary, cancel/concurrency lock.
 - `personalization-section.test.tsx`: built-in contexts display, rule limits, rule toggle/edit/delete, custom context confirmed deletion.
 
+### Feature 14 (AI Voice Conversations)
+- `conversation-repository.test.ts`: migration `012` idempotency, conversation CRUD, escaped search, auto-title, ordered messages, cascade delete, TTS settings persistence.
+- `conversation-service.test.ts`: streaming reply deltas, multi-turn bounded context, untrusted delimiter separation, single active request lock (`WRITING_BUSY`), cancellation, missing API key handling.
+- `conversation-ipc.test.ts`: strict Zod validation, unknown field rejection, TTS rate bounds.
+- `conversations-page.test.tsx`: empty state, send message & render response, safe unavailable `BrowserTtsService` handling.
+
 > Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 
 ## 3. Acceptance Criteria Rules

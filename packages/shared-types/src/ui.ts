@@ -1,1 +1,7 @@
-export type AppRoute = 'dashboard' | 'writing' | 'history' | 'dictionary' | 'settings';
+export type AppRoute =
+  | 'dashboard'
+  | 'conversations'
+  | 'writing'
+  | 'history'
+  | 'dictionary'
+  | 'settings';

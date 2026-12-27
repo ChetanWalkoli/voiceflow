@@ -1,11 +1,15 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import {
   IPC_CHANNELS,
+  type ConversationStreamEvent,
+  type CreateConversationInput,
   type CreateDictionaryEntryInput,
   type CreateCustomContextInput,
   type DictionaryListQuery,
   type PingRequest,
+  type RenameConversationInput,
   type SendAudioChunkRequest,
+  type SendConversationMessageInput,
   type SpeechSessionStatus,
   type StartSpeechSessionRequest,
   type TextInsertionStatus,
@@ -14,6 +18,7 @@ import {
   type TranscriptionHistorySearchQuery,
   type TranscriptSegment,
   type UpdateAppSettingsRequest,
+  type UpdateConversationSettingsInput,
   type UpdateCustomContextInput,
   type UpdateDictionaryEntryInput,
   type UpdateWritingPreferencesInput,
@@ -29,6 +34,14 @@ import {
   AppInfoSchema,
   AppSettingsSchema,
   AppStatusSchema,
+  CancelConversationSchema,
+  ConversationIdRequestSchema,
+  ConversationListQuerySchema,
+  ConversationMessagesQuerySchema,
+  CreateConversationSchema,
+  RenameConversationSchema,
+  SendConversationMessageSchema,
+  UpdateConversationSettingsSchema,
   DeepgramCredentialStatusSchema,
   DeleteTranscriptionResultSchema,
   FloatingWidgetStatusSchema,
@@ -534,6 +547,75 @@ const voiceflowApi: VoiceflowApi = {
         validated,
       );
       return DeleteCustomContextResultSchema.parse(result);
+    },
+  },
+  conversation: {
+    list: async (request?: {
+      readonly search?: string;
+      readonly page?: number;
+      readonly pageSize?: number;
+    }) => {
+      const validated =
+        request === undefined ? {} : ConversationListQuerySchema.parse(request);
+      return ipcRenderer.invoke(IPC_CHANNELS.CONVERSATION_LIST, validated);
+    },
+    create: async (input?: CreateConversationInput) => {
+      const validated =
+        input === undefined ? {} : CreateConversationSchema.parse(input);
+      return ipcRenderer.invoke(IPC_CHANNELS.CONVERSATION_CREATE, validated);
+    },
+    get: async (request: { readonly id: string }) => {
+      const validated = ConversationIdRequestSchema.parse(request);
+      return ipcRenderer.invoke(IPC_CHANNELS.CONVERSATION_GET, validated);
+    },
+    rename: async (input: RenameConversationInput) => {
+      const validated = RenameConversationSchema.parse(input);
+      return ipcRenderer.invoke(IPC_CHANNELS.CONVERSATION_RENAME, validated);
+    },
+    delete: async (request: { readonly id: string }) => {
+      const validated = ConversationIdRequestSchema.parse(request);
+      return ipcRenderer.invoke(IPC_CHANNELS.CONVERSATION_DELETE, validated);
+    },
+    getMessages: async (request: {
+      readonly conversationId: string;
+      readonly page?: number;
+      readonly pageSize?: number;
+    }) => {
+      const validated = ConversationMessagesQuerySchema.parse(request);
+      return ipcRenderer.invoke(IPC_CHANNELS.CONVERSATION_GET_MESSAGES, validated);
+    },
+    deleteMessage: async (request: { readonly id: string }) => {
+      const validated = ConversationIdRequestSchema.parse(request);
+      return ipcRenderer.invoke(IPC_CHANNELS.CONVERSATION_DELETE_MESSAGE, validated);
+    },
+    sendMessage: async (input: SendConversationMessageInput) => {
+      const validated = SendConversationMessageSchema.parse(input);
+      return ipcRenderer.invoke(IPC_CHANNELS.CONVERSATION_SEND_MESSAGE, validated);
+    },
+    cancel: async (request?: { readonly requestId?: string }) => {
+      const validated =
+        request === undefined ? {} : CancelConversationSchema.parse(request);
+      return ipcRenderer.invoke(IPC_CHANNELS.CONVERSATION_CANCEL, validated);
+    },
+    getSettings: async () =>
+      ipcRenderer.invoke(IPC_CHANNELS.CONVERSATION_GET_SETTINGS),
+    updateSettings: async (input: UpdateConversationSettingsInput) => {
+      const validated = UpdateConversationSettingsSchema.parse(input);
+      return ipcRenderer.invoke(
+        IPC_CHANNELS.CONVERSATION_UPDATE_SETTINGS,
+        validated,
+      );
+    },
+    onStreamEvent: (listener: (event: ConversationStreamEvent) => void) => {
+      const handler = (_event: IpcRendererEvent, payload: unknown) => {
+        if (payload && typeof payload === 'object' && 'requestId' in payload) {
+          listener(payload as ConversationStreamEvent);
+        }
+      };
+      ipcRenderer.on(IPC_CHANNELS.CONVERSATION_STREAM_EVENT, handler);
+      return () => {
+        ipcRenderer.removeListener(IPC_CHANNELS.CONVERSATION_STREAM_EVENT, handler);
+      };
     },
   },
 };

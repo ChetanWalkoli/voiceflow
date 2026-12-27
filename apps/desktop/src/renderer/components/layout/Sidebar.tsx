@@ -9,6 +9,7 @@ interface NavEntry {
 
 const NAV_ITEMS: readonly NavEntry[] = [
   { route: 'dashboard', label: 'Dashboard' },
+  { route: 'conversations', label: 'Conversations' },
   { route: 'writing', label: 'AI Writing' },
   { route: 'history', label: 'History' },
   { route: 'dictionary', label: 'Dictionary' },

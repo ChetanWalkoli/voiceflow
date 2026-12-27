@@ -98,6 +98,26 @@ export type {
   ValidateCredentialResult,
 } from './speech.js';
 
+export {
+  CONVERSATION_LIMITS,
+  DEFAULT_CONVERSATION_SETTINGS,
+  type ConversationDeleteResult,
+  type ConversationMessage,
+  type ConversationMessagePage,
+  type ConversationMessageRole,
+  type ConversationPage,
+  type ConversationSettings,
+  type ConversationStatus,
+  type ConversationStreamEvent,
+  type ConversationSummary,
+  type ConversationTurnResult,
+  type ConversationTurnState,
+  type CreateConversationInput,
+  type RenameConversationInput,
+  type SendConversationMessageInput,
+  type UpdateConversationSettingsInput,
+} from './conversation.js';
+
 export type { AppRoute } from './ui.js';
 
 export type {

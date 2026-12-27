@@ -1,7 +1,13 @@
 import { join } from 'node:path';
 import { BrowserWindow, type BrowserWindowConstructorOptions } from 'electron';
 import { APP_CONFIG } from '@voiceflow/config/constants';
-import { IPC_CHANNELS, type WhisperDownloadProgress } from '@voiceflow/shared-types';
+import {
+  IPC_CHANNELS,
+  type ConversationStreamEvent,
+  type SpeechSessionStatus,
+  type TranscriptSegment,
+  type WhisperDownloadProgress,
+} from '@voiceflow/shared-types';
 import { attachNavigationGuards } from '../security/web-security.js';
 import { logger } from '../services/logger.js';
 
@@ -243,6 +249,27 @@ export class WindowManager {
     const window = this.getMainWindow();
     if (window && !window.webContents.isDestroyed()) {
       window.webContents.send(IPC_CHANNELS.WHISPER_DOWNLOAD_PROGRESS_EVENT, progress);
+    }
+  }
+
+  notifyConversationStream(event: ConversationStreamEvent): void {
+    const window = this.getMainWindow();
+    if (window && !window.webContents.isDestroyed()) {
+      window.webContents.send(IPC_CHANNELS.CONVERSATION_STREAM_EVENT, event);
+    }
+  }
+
+  sendSpeechTranscript(segment: TranscriptSegment): void {
+    const window = this.getMainWindow();
+    if (window && !window.webContents.isDestroyed()) {
+      window.webContents.send(IPC_CHANNELS.SPEECH_TRANSCRIPT_EVENT, segment);
+    }
+  }
+
+  sendSpeechStatus(status: SpeechSessionStatus): void {
+    const window = this.getMainWindow();
+    if (window && !window.webContents.isDestroyed()) {
+      window.webContents.send(IPC_CHANNELS.SPEECH_STATUS_EVENT, status);
     }
   }
 

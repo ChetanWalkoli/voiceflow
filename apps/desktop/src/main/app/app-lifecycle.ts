@@ -19,6 +19,9 @@ import {
 import { applyMediaPermissionPolicy } from '../security/media-permissions.js';
 import { applyContentSecurityPolicy } from '../security/web-security.js';
 import { logger } from '../services/logger.js';
+import { ConversationRepository } from '../services/conversation/conversation-repository.js';
+import { ConversationService } from '../services/conversation/conversation-service.js';
+import { GeminiConversationProvider } from '../services/conversation/gemini-conversation-provider.js';
 import { DictionaryRepository } from '../services/dictionary/dictionary-repository.js';
 import { DictionaryService } from '../services/dictionary/dictionary-service.js';
 import { PersonalizationRepository } from '../services/personalization/personalization-repository.js';
@@ -215,6 +218,29 @@ export class AppLifecycle {
     );
     const geminiCredentialManager = new GeminiCredentialManager();
     const geminiProvider = new GeminiProvider();
+    const conversationRepository = new ConversationRepository(db);
+    const geminiConversationProvider = new GeminiConversationProvider();
+    const conversationService = new ConversationService({
+      repository: conversationRepository,
+      credentialManager: geminiCredentialManager,
+      provider: geminiConversationProvider,
+      getDictionaryBlock: () => {
+        try {
+          if (!settingsRepository.get('useDictionaryForGemini')) {
+            return '';
+          }
+          return dictionaryService.getGeminiTerminologyBlock();
+        } catch {
+          return '';
+        }
+      },
+      onStreamEvent: (event) => {
+        this.deps.windowManager.notifyConversationStream?.(event);
+      },
+    });
+    this.deps.cleanupManager.register('conversation-service', () => {
+      conversationService.dispose();
+    });
     const writingService = new WritingIntelligenceService({
       credentialManager: geminiCredentialManager,
       provider: geminiProvider,
@@ -318,6 +344,7 @@ export class AppLifecycle {
     speechSessionManager.setEventListeners({
       onTranscript: (segment) => {
         widgetManager.sendSpeechTranscript?.(segment);
+        this.deps.windowManager.sendSpeechTranscript?.(segment);
         if (segment.isFinal) {
           const fallbackLanguage = speechSessionManager.getStatus().language;
           historyService.recordSegment(segment, fallbackLanguage);
@@ -338,6 +365,7 @@ export class AppLifecycle {
           previousSpeechSessionId = null;
         }
         widgetManager.sendSpeechStatus?.(status);
+        this.deps.windowManager.sendSpeechStatus?.(status);
       },
     });
 
@@ -366,6 +394,7 @@ export class AppLifecycle {
       writingService,
       dictionaryService,
       personalizationService,
+      conversationService,
       onOpenMainWindow: () => {
         this.deps.windowManager.focusOrCreateMainWindow();
       },
