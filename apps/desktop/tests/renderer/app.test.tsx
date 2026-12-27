@@ -327,6 +327,20 @@ function installMockBridge() {
         getUsage: vi.fn().mockResolvedValue([]),
         clearUsage: vi.fn().mockResolvedValue({ cleared: true }),
       },
+      speechIntelligence: {
+        getPreferences: vi.fn().mockResolvedValue({
+          normalizationEnabled: true,
+          punctuationCleanupEnabled: true,
+          capitalizeSentencesEnabled: true,
+          dictionaryReplacementsEnabled: true,
+          confidenceIndicatorsEnabled: true,
+          reviewConfidenceThreshold: 0.75,
+          updatedAt: 0,
+        }),
+        updatePreferences: vi.fn(),
+        getCapabilities: vi.fn().mockResolvedValue([]),
+        resolveReview: vi.fn().mockResolvedValue({ ok: true }),
+      },
     };
 
   Object.defineProperty(window, 'voiceflow', {

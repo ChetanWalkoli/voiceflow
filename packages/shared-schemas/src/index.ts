@@ -158,6 +158,13 @@ export {
 } from './writing.js';
 
 export {
+  ResolveTranscriptReviewRequestSchema,
+  SpeechIntelligencePreferencesSchema,
+  TranscriptConfidenceLevelSchema,
+  UpdateSpeechIntelligencePreferencesSchema,
+} from './speech-intelligence.js';
+
+export {
   ApiKeyInputSchema,
   DeepgramCredentialStatusSchema,
   MAX_AUDIO_CHUNK_BYTES,

@@ -8,6 +8,7 @@ import {
   type GetCommandSuggestionsRequest,
   type UpdateCommandAliasInput,
   type UpdateCommandDiscoverySettingsInput,
+  type UpdateSpeechIntelligencePreferencesInput,
   type UpdateVoiceCommandSettingsInput,
   type VoiceCommandExecutionResult,
   type CreateDictionaryEntryInput,
@@ -15,6 +16,7 @@ import {
   type DictionaryListQuery,
   type PingRequest,
   type RenameConversationInput,
+  type ResolveTranscriptReviewRequest,
   type SendAudioChunkRequest,
   type SendConversationMessageInput,
   type SpeechSessionStatus,
@@ -63,9 +65,12 @@ import {
   FloatingWidgetStatusSchema,
   PingRequestSchema,
   PingResponseSchema,
+  ResolveTranscriptReviewRequestSchema,
   SendAudioChunkRequestSchema,
   ShortcutStatusSchema,
+  SpeechIntelligencePreferencesSchema,
   SpeechSessionStatusSchema,
+  UpdateSpeechIntelligencePreferencesSchema,
   StartSpeechSessionRequestSchema,
   StartSpeechSessionResultSchema,
   TextInsertionStatusSchema,
@@ -705,6 +710,28 @@ const voiceflowApi: VoiceflowApi = {
     },
     getUsage: async () => ipcRenderer.invoke(IPC_CHANNELS.DISCOVERY_GET_USAGE),
     clearUsage: async () => ipcRenderer.invoke(IPC_CHANNELS.DISCOVERY_CLEAR_USAGE),
+  },
+  speechIntelligence: {
+    getPreferences: async () => {
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.SPEECH_INTEL_GET_PREFERENCES,
+      );
+      return SpeechIntelligencePreferencesSchema.parse(result);
+    },
+    updatePreferences: async (input: UpdateSpeechIntelligencePreferencesInput) => {
+      const validated = UpdateSpeechIntelligencePreferencesSchema.parse(input);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.SPEECH_INTEL_UPDATE_PREFERENCES,
+        validated,
+      );
+      return SpeechIntelligencePreferencesSchema.parse(result);
+    },
+    getCapabilities: async () =>
+      ipcRenderer.invoke(IPC_CHANNELS.SPEECH_INTEL_GET_CAPABILITIES),
+    resolveReview: async (request: ResolveTranscriptReviewRequest) => {
+      const validated = ResolveTranscriptReviewRequestSchema.parse(request);
+      return ipcRenderer.invoke(IPC_CHANNELS.SPEECH_INTEL_RESOLVE_REVIEW, validated);
+    },
   },
 };
 

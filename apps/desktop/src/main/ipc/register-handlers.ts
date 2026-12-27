@@ -10,6 +10,7 @@ import type { DictionaryService } from '../services/dictionary/dictionary-servic
 import type { PersonalizationService } from '../services/personalization/personalization-service.js';
 import type { ShortcutManager } from '../shortcuts/shortcut-manager.js';
 import type { CredentialManager } from '../services/speech/credential-manager.js';
+import type { SpeechIntelligenceService } from '../services/speech/intelligence/speech-intelligence-service.js';
 import type { SpeechSessionManager } from '../services/speech/speech-session-manager.js';
 import type { WhisperModelManager } from '../services/speech/whisper/whisper-model-manager.js';
 import type { GeminiCredentialManager } from '../services/writing/gemini-credential-manager.js';
@@ -27,6 +28,7 @@ import { createInsertionIpcHandlers } from './insertion-handlers.js';
 import { createPersonalizationIpcHandlers } from './personalization-handlers.js';
 import { createSettingsIpcHandlers } from './settings-handlers.js';
 import { createShortcutsIpcHandlers } from './shortcuts-handlers.js';
+import { createSpeechIntelligenceIpcHandlers } from './speech-intelligence-handlers.js';
 import { createSpeechIpcHandlers } from './speech-handlers.js';
 import { createWhisperIpcHandlers } from './whisper-handlers.js';
 import { createWidgetIpcHandlers } from './widget-handlers.js';
@@ -51,6 +53,12 @@ export interface RegisterIpcOptions {
   readonly conversationService?: ConversationService;
   readonly voiceCommandService?: VoiceCommandService;
   readonly commandDiscoveryService?: CommandDiscoveryService;
+  readonly speechIntelligenceService?: SpeechIntelligenceService;
+  readonly onResolveTranscriptReview?: (request: {
+    readonly reviewId: string;
+    readonly action: 'correct' | 'dismiss';
+    readonly correctedText?: string | undefined;
+  }) => boolean;
   readonly onOpenMainWindow?: () => void;
   readonly onThemeChanged?: (theme: ThemeMode) => void;
 }
@@ -467,6 +475,27 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
     );
   }
 
+  if (options.speechIntelligenceService) {
+    const intelHandlers = createSpeechIntelligenceIpcHandlers(
+      options.speechIntelligenceService,
+      options.onResolveTranscriptReview,
+    );
+    ipcMain.handle(IPC_CHANNELS.SPEECH_INTEL_GET_PREFERENCES, () =>
+      intelHandlers.getPreferences(),
+    );
+    ipcMain.handle(
+      IPC_CHANNELS.SPEECH_INTEL_UPDATE_PREFERENCES,
+      (_event, rawInput: unknown) => intelHandlers.updatePreferences(rawInput),
+    );
+    ipcMain.handle(IPC_CHANNELS.SPEECH_INTEL_GET_CAPABILITIES, () =>
+      intelHandlers.getCapabilities(),
+    );
+    ipcMain.handle(
+      IPC_CHANNELS.SPEECH_INTEL_RESOLVE_REVIEW,
+      (_event, rawRequest: unknown) => intelHandlers.resolveReview(rawRequest),
+    );
+  }
+
   handlersRegistered = true;
   logger.info('Allowlisted IPC handlers registered');
 }
@@ -551,5 +580,9 @@ export function unregisterIpcHandlers(): void {
   ipcMain.removeHandler(IPC_CHANNELS.DISCOVERY_GET_SUGGESTIONS);
   ipcMain.removeHandler(IPC_CHANNELS.DISCOVERY_GET_USAGE);
   ipcMain.removeHandler(IPC_CHANNELS.DISCOVERY_CLEAR_USAGE);
+  ipcMain.removeHandler(IPC_CHANNELS.SPEECH_INTEL_GET_PREFERENCES);
+  ipcMain.removeHandler(IPC_CHANNELS.SPEECH_INTEL_UPDATE_PREFERENCES);
+  ipcMain.removeHandler(IPC_CHANNELS.SPEECH_INTEL_GET_CAPABILITIES);
+  ipcMain.removeHandler(IPC_CHANNELS.SPEECH_INTEL_RESOLVE_REVIEW);
   handlersRegistered = false;
 }

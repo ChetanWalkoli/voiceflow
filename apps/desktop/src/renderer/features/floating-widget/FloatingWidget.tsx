@@ -4,6 +4,7 @@ import {
   type AudioCaptureState,
   type FloatingWidgetState,
   type ResolvedTheme,
+  type SpeechIntelligencePreferences,
   type SpeechLanguage,
   type SpeechProviderId,
   type SpeechSessionState,
@@ -23,6 +24,35 @@ function resolveTheme(mode: ThemeMode): ResolvedTheme {
     return 'light';
   }
   return mode;
+}
+
+export interface TranscriptReviewItem {
+  readonly id: string;
+  readonly sessionId: string;
+  readonly originalText: string;
+  readonly correctedText: string;
+  readonly confidence: number;
+  readonly status: 'pending' | 'corrected' | 'dismissed';
+}
+
+function isLowConfidenceSegment(
+  confidence: number | null | undefined,
+  provider: SpeechProviderId,
+  intelPrefs: SpeechIntelligencePreferences | null,
+): confidence is number {
+  // Never invent confidence for Whisper or when metadata/indicators are missing.
+  if (provider === 'whisper-local' || !intelPrefs?.confidenceIndicatorsEnabled) {
+    return false;
+  }
+  if (
+    typeof confidence !== 'number' ||
+    !Number.isFinite(confidence) ||
+    confidence < 0 ||
+    confidence > 1
+  ) {
+    return false;
+  }
+  return confidence < intelPrefs.reviewConfidenceThreshold;
 }
 
 export function FloatingWidget() {
@@ -45,6 +75,11 @@ export function FloatingWidget() {
     'voice_typing',
   );
   const [commandMessage, setCommandMessage] = useState<string | null>(null);
+  const [intelPrefs, setIntelPrefs] = useState<SpeechIntelligencePreferences | null>(null);
+  const [reviewItem, setReviewItem] = useState<TranscriptReviewItem | null>(null);
+  const [isEditingReview, setIsEditingReview] = useState(false);
+  const [reviewDraft, setReviewDraft] = useState('');
+  const [reviewNotice, setReviewNotice] = useState<string | null>(null);
   const [insertionStatus, setInsertionStatus] = useState<TextInsertionStatus | null>(
     null,
   );
@@ -52,8 +87,23 @@ export function FloatingWidget() {
 
   const engineRef = useRef<AudioEngine | null>(null);
   const sessionIdRef = useRef<string | null>(null);
+  const activeModeRef = useRef<'voice_typing' | 'voice_command'>('voice_typing');
+  const speechProviderRef = useRef<SpeechProviderId>('deepgram');
+  const intelPrefsRef = useRef<SpeechIntelligencePreferences | null>(null);
   const chunkSeqRef = useRef(0);
   const seenTranscriptSeqRef = useRef<Set<number>>(new Set());
+
+  useEffect(() => {
+    activeModeRef.current = activeMode;
+  }, [activeMode]);
+
+  useEffect(() => {
+    speechProviderRef.current = speechProvider;
+  }, [speechProvider]);
+
+  useEffect(() => {
+    intelPrefsRef.current = intelPrefs;
+  }, [intelPrefs]);
 
   useEffect(() => {
     const engine = new AudioEngine();
@@ -107,21 +157,36 @@ export function FloatingWidget() {
       api.widget.getStatus(),
       api.speech.getStatus(),
       api.insertion.getStatus(),
+      api.speechIntelligence &&
+      typeof api.speechIntelligence.getPreferences === 'function'
+        ? api.speechIntelligence.getPreferences()
+        : Promise.resolve(null),
     ])
-      .then(([settings, widgetStatus, currentSpeechStatus, currentInsertionStatus]) => {
-        if (cancelled) {
-          return;
-        }
-        setThemeMode(settings.theme);
-        setShortcut(settings.activationShortcut);
-        setSelectedMicId(settings.selectedMicrophoneId);
-        setSpeechLanguage(settings.speechLanguage);
-        setSpeechProvider(settings.speechProvider);
-        setState(widgetStatus.state === 'idle' ? 'ready' : widgetStatus.state);
-        setSpeechState(currentSpeechStatus.state);
-        setInsertionStatus(currentInsertionStatus);
-        setErrorMessage(widgetStatus.error ?? currentSpeechStatus.error);
-      })
+      .then(
+        ([
+          settings,
+          widgetStatus,
+          currentSpeechStatus,
+          currentInsertionStatus,
+          loadedIntelPrefs,
+        ]) => {
+          if (cancelled) {
+            return;
+          }
+          setThemeMode(settings.theme);
+          setShortcut(settings.activationShortcut);
+          setSelectedMicId(settings.selectedMicrophoneId);
+          setSpeechLanguage(settings.speechLanguage);
+          setSpeechProvider(settings.speechProvider);
+          speechProviderRef.current = settings.speechProvider;
+          setIntelPrefs(loadedIntelPrefs);
+          intelPrefsRef.current = loadedIntelPrefs;
+          setState(widgetStatus.state === 'idle' ? 'ready' : widgetStatus.state);
+          setSpeechState(currentSpeechStatus.state);
+          setInsertionStatus(currentInsertionStatus);
+          setErrorMessage(widgetStatus.error ?? currentSpeechStatus.error);
+        },
+      )
       .catch(() => {
         if (cancelled) {
           return;
@@ -147,6 +212,26 @@ export function FloatingWidget() {
         const trimmed = segment.text.trim();
         if (trimmed) {
           setFinalTranscript((prev) => (prev ? `${prev} ${trimmed}` : trimmed));
+          if (
+            activeModeRef.current === 'voice_typing' &&
+            isLowConfidenceSegment(
+              segment.confidence,
+              speechProviderRef.current,
+              intelPrefsRef.current,
+            )
+          ) {
+            setReviewItem({
+              id: `${segment.sessionId}-${segment.sequence}`,
+              sessionId: segment.sessionId,
+              originalText: trimmed,
+              correctedText: trimmed,
+              confidence: segment.confidence,
+              status: 'pending',
+            });
+            setReviewDraft(trimmed);
+            setIsEditingReview(false);
+            setReviewNotice(null);
+          }
         }
         setInterimTranscript('');
       } else {
@@ -186,6 +271,7 @@ export function FloatingWidget() {
     }
     setAudioLevel(0);
     setInterimTranscript('');
+    setIsEditingReview(false);
     const api = getVoiceflowApi();
     if (api) {
       await api.speech.stopSession();
@@ -352,6 +438,80 @@ export function FloatingWidget() {
     })();
   };
 
+  const handleApplyReviewCorrection = () => {
+    if (!reviewItem || reviewItem.status !== 'pending') {
+      return;
+    }
+    const nextText = reviewDraft.trim();
+    if (!nextText) {
+      setErrorMessage('Correction cannot be empty.');
+      return;
+    }
+    setErrorMessage(null);
+    const api = getVoiceflowApi();
+    if (
+      api?.speechIntelligence &&
+      typeof api.speechIntelligence.resolveReview === 'function'
+    ) {
+      void api.speechIntelligence.resolveReview({
+        reviewId: reviewItem.id,
+        action: 'correct',
+        correctedText: nextText,
+      });
+    }
+    setFinalTranscript((prev) =>
+      prev.includes(reviewItem.originalText)
+        ? prev.replace(reviewItem.originalText, nextText)
+        : nextText,
+    );
+    setReviewItem({
+      ...reviewItem,
+      correctedText: nextText,
+      status: 'corrected',
+    });
+    setIsEditingReview(false);
+    setReviewNotice('Correction applied.');
+  };
+
+  const handleDismissReview = () => {
+    if (!reviewItem || reviewItem.status !== 'pending') {
+      return;
+    }
+    const api = getVoiceflowApi();
+    if (
+      api?.speechIntelligence &&
+      typeof api.speechIntelligence.resolveReview === 'function'
+    ) {
+      void api.speechIntelligence.resolveReview({
+        reviewId: reviewItem.id,
+        action: 'dismiss',
+      });
+    }
+    setReviewItem({ ...reviewItem, status: 'dismissed' });
+    setIsEditingReview(false);
+    setReviewNotice(null);
+  };
+
+  const handleAddCorrectedToDictionary = async () => {
+    const api = getVoiceflowApi();
+    if (!api || !reviewItem || reviewItem.status !== 'corrected') {
+      return;
+    }
+    const term = reviewItem.correctedText.trim();
+    if (!term) {
+      return;
+    }
+    setErrorMessage(null);
+    try {
+      await api.dictionary.add({ term, category: 'custom' });
+      setReviewNotice('Added to Personal Dictionary.');
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Unable to add term to Personal Dictionary.';
+      setReviewNotice(msg);
+    }
+  };
+
   const isListening = speechState === 'listening' || captureState === 'capturing';
   const isTransitioning =
     speechState === 'connecting' ||
@@ -436,6 +596,75 @@ export function FloatingWidget() {
         )}
       </div>
 
+      {reviewItem && reviewItem.status === 'pending' ? (
+        <div
+          className="widget-status-bar"
+          role="region"
+          aria-label="Transcript review"
+          style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}
+        >
+          <span className="widget-status-label" style={{ fontSize: 11 }}>
+            Needs review ({Math.round(reviewItem.confidence * 100)}% confidence)
+          </span>
+          {isEditingReview ? (
+            <div style={{ display: 'flex', gap: 4 }}>
+              <input
+                type="text"
+                className="settings-select"
+                style={{ flex: 1, fontSize: 12 }}
+                aria-label="Corrected transcript"
+                value={reviewDraft}
+                onChange={(e) => setReviewDraft(e.target.value)}
+              />
+              <button
+                type="button"
+                className="widget-open-link"
+                onClick={handleApplyReviewCorrection}
+              >
+                Apply
+              </button>
+              <button
+                type="button"
+                className="widget-open-link"
+                onClick={() => setIsEditingReview(false)}
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                type="button"
+                className="widget-open-link"
+                onClick={() => setIsEditingReview(true)}
+              >
+                Correct
+              </button>
+              <button
+                type="button"
+                className="widget-open-link"
+                onClick={handleDismissReview}
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+        </div>
+      ) : reviewItem && reviewItem.status === 'corrected' ? (
+        <div className="widget-status-bar" role="status" style={{ gap: 6 }}>
+          <span className="widget-status-label" style={{ fontSize: 11 }}>
+            {reviewNotice ?? 'Correction applied.'}
+          </span>
+          <button
+            type="button"
+            className="widget-open-link"
+            onClick={() => void handleAddCorrectedToDictionary()}
+          >
+            Add to Dictionary
+          </button>
+        </div>
+      ) : null}
+
       {errorMessage ? (
         <p className="widget-error-text" role="alert">
           {errorMessage}
@@ -452,6 +681,9 @@ export function FloatingWidget() {
               onClick={() => {
                 setFinalTranscript('');
                 setInterimTranscript('');
+                setReviewItem(null);
+                setReviewNotice(null);
+                setIsEditingReview(false);
               }}
             >
               Clear

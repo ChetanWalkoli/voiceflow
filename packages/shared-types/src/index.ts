@@ -90,6 +90,16 @@ export type {
   UpdateShortcutResult,
 } from './shortcuts.js';
 
+export {
+  DEFAULT_SPEECH_INTELLIGENCE_PREFERENCES,
+  type ResolveTranscriptReviewRequest,
+  type ResolveTranscriptReviewResult,
+  type SpeechIntelligencePreferences,
+  type SpeechProviderCapabilities,
+  type TranscriptConfidenceLevel,
+  type UpdateSpeechIntelligencePreferencesInput,
+} from './speech-intelligence.js';
+
 export type {
   DeepgramCredentialStatus,
   SendAudioChunkRequest,

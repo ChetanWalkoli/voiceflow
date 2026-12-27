@@ -8,6 +8,7 @@ import { GlobalShortcutSection } from './GlobalShortcutSection';
 import { MicrophoneSection } from './MicrophoneSection';
 import { OfflineWhisperSection } from './OfflineWhisperSection';
 import { PersonalizationSection } from './PersonalizationSection';
+import { SpeechIntelligenceSection } from './SpeechIntelligenceSection';
 import { TextInsertionSection } from './TextInsertionSection';
 import { VoiceCommandsSection } from './VoiceCommandsSection';
 import type { InterfaceLanguage, ThemeMode } from '@voiceflow/shared-types';
@@ -76,6 +77,8 @@ export function SettingsPage() {
       <DeepgramSection />
 
       <OfflineWhisperSection />
+
+      <SpeechIntelligenceSection />
 
       <TextInsertionSection />
 

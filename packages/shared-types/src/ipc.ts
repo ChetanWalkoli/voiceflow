@@ -77,6 +77,13 @@ import type {
   UpdateShortcutResult,
 } from './shortcuts.js';
 import type {
+  ResolveTranscriptReviewRequest,
+  ResolveTranscriptReviewResult,
+  SpeechIntelligencePreferences,
+  SpeechProviderCapabilities,
+  UpdateSpeechIntelligencePreferencesInput,
+} from './speech-intelligence.js';
+import type {
   DeepgramCredentialStatus,
   SendAudioChunkRequest,
   SpeechSessionStatus,
@@ -174,6 +181,10 @@ export const IPC_CHANNELS = {
   DISCOVERY_GET_SUGGESTIONS: 'command-discovery:get-suggestions',
   DISCOVERY_GET_USAGE: 'command-discovery:get-usage',
   DISCOVERY_CLEAR_USAGE: 'command-discovery:clear-usage',
+  SPEECH_INTEL_GET_PREFERENCES: 'speech-intelligence:get-preferences',
+  SPEECH_INTEL_UPDATE_PREFERENCES: 'speech-intelligence:update-preferences',
+  SPEECH_INTEL_GET_CAPABILITIES: 'speech-intelligence:get-capabilities',
+  SPEECH_INTEL_RESOLVE_REVIEW: 'speech-intelligence:resolve-review',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -357,5 +368,15 @@ export interface VoiceflowApi {
     ) => Promise<readonly CommandSuggestion[]>;
     getUsage: () => Promise<readonly CommandUsageSummary[]>;
     clearUsage: () => Promise<{ readonly cleared: boolean }>;
+  };
+  readonly speechIntelligence: {
+    getPreferences: () => Promise<SpeechIntelligencePreferences>;
+    updatePreferences: (
+      input: UpdateSpeechIntelligencePreferencesInput,
+    ) => Promise<SpeechIntelligencePreferences>;
+    getCapabilities: () => Promise<readonly SpeechProviderCapabilities[]>;
+    resolveReview: (
+      request: ResolveTranscriptReviewRequest,
+    ) => Promise<ResolveTranscriptReviewResult>;
   };
 }

@@ -237,6 +237,20 @@ describe('FloatingWidget UI', () => {
         getUsage: vi.fn().mockResolvedValue([]),
         clearUsage: vi.fn().mockResolvedValue({ cleared: true }),
       },
+      speechIntelligence: {
+        getPreferences: vi.fn().mockResolvedValue({
+          normalizationEnabled: true,
+          punctuationCleanupEnabled: true,
+          capitalizeSentencesEnabled: true,
+          dictionaryReplacementsEnabled: true,
+          confidenceIndicatorsEnabled: true,
+          reviewConfidenceThreshold: 0.75,
+          updatedAt: 0,
+        }),
+        updatePreferences: vi.fn(),
+        getCapabilities: vi.fn().mockResolvedValue([]),
+        resolveReview: vi.fn().mockResolvedValue({ ok: true }),
+      },
     };
 
     Object.defineProperty(window, 'voiceflow', {
@@ -342,5 +356,145 @@ describe('FloatingWidget UI', () => {
         purpose: 'voice_command',
       });
     });
+  });
+
+  it('shows Needs review for low-confidence Deepgram segment, supports manual correction and Add to Dictionary', async () => {
+    const callbacks: {
+      transcript: ((seg: unknown) => void) | null;
+      status: ((status: unknown) => void) | null;
+    } = { transcript: null, status: null };
+
+    vi.mocked(mockApi.speech.onTranscript).mockImplementation((cb) => {
+      callbacks.transcript = cb as (seg: unknown) => void;
+      return () => {
+        callbacks.transcript = null;
+      };
+    });
+    vi.mocked(mockApi.speech.onStatusChanged).mockImplementation((cb) => {
+      callbacks.status = cb as (status: unknown) => void;
+      return () => {
+        callbacks.status = null;
+      };
+    });
+    vi.mocked(mockApi.dictionary.add).mockResolvedValueOnce({
+      id: 'dict-1',
+      term: 'Voiceflow AI',
+      normalizedTerm: 'voiceflow ai',
+      category: 'custom',
+      description: null,
+      pronunciation: null,
+      aliases: [],
+      preferredReplacement: null,
+      caseSensitive: false,
+      enabled: true,
+      createdAt: 1,
+      updatedAt: 1,
+    });
+
+    render(<FloatingWidget />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Ready (Deepgram)')).toBeInTheDocument();
+      expect(callbacks.transcript).not.toBeNull();
+    });
+
+    callbacks.status?.({
+      state: 'listening',
+      sessionId: 'sess-1',
+      purpose: 'voice_typing',
+      language: 'en',
+      error: null,
+      queuedBytes: 0,
+    });
+
+    callbacks.transcript?.({
+      sessionId: 'sess-1',
+      sequence: 0,
+      text: 'voice flow ai',
+      isFinal: true,
+      speechFinal: true,
+      confidence: 0.42,
+      start: 0,
+      end: 1,
+      timestamp: new Date(0).toISOString(),
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/Needs review \(42% confidence\)/)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Correct' }));
+    const input = screen.getByLabelText('Corrected transcript');
+    fireEvent.change(input, { target: { value: 'Voiceflow AI' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Correction applied.')).toBeInTheDocument();
+      expect(screen.getAllByText('Voiceflow AI').length).toBeGreaterThanOrEqual(2);
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Dictionary' }));
+    await waitFor(() => {
+      expect(mockApi.dictionary.add).toHaveBeenCalledWith({
+        term: 'Voiceflow AI',
+        category: 'custom',
+      });
+    });
+  });
+
+  it('does not show review warning when confidence is null or provider is Whisper', async () => {
+    const callbacks: {
+      transcript: ((seg: unknown) => void) | null;
+      status: ((status: unknown) => void) | null;
+    } = { transcript: null, status: null };
+
+    vi.mocked(mockApi.settings.getAll).mockResolvedValueOnce({
+      ...DEFAULT_APP_SETTINGS,
+      speechProvider: 'whisper-local',
+      updatedAt: new Date().toISOString(),
+    });
+    vi.mocked(mockApi.speech.onTranscript).mockImplementation((cb) => {
+      callbacks.transcript = cb as (seg: unknown) => void;
+      return () => {
+        callbacks.transcript = null;
+      };
+    });
+    vi.mocked(mockApi.speech.onStatusChanged).mockImplementation((cb) => {
+      callbacks.status = cb as (status: unknown) => void;
+      return () => {
+        callbacks.status = null;
+      };
+    });
+
+    render(<FloatingWidget />);
+    await waitFor(() => {
+      expect(callbacks.transcript).not.toBeNull();
+    });
+
+    callbacks.status?.({
+      state: 'listening',
+      sessionId: 'sess-w',
+      purpose: 'voice_typing',
+      language: 'en',
+      error: null,
+      queuedBytes: 0,
+    });
+
+    callbacks.transcript?.({
+      sessionId: 'sess-w',
+      sequence: 0,
+      text: 'Offline whisper text',
+      isFinal: true,
+      speechFinal: true,
+      confidence: 0.2,
+      start: 0,
+      end: 1,
+      timestamp: new Date(0).toISOString(),
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Offline whisper text')).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('region', { name: 'Transcript review' })).not.toBeInTheDocument();
   });
 });

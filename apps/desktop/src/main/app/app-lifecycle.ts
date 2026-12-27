@@ -32,6 +32,8 @@ import { WindowsAppMetadataProvider } from '../services/personalization/app-meta
 import { PersonalizationRepository } from '../services/personalization/personalization-repository.js';
 import { PersonalizationService } from '../services/personalization/personalization-service.js';
 import { CredentialManager } from '../services/speech/credential-manager.js';
+import { PendingReviewGate } from '../services/speech/intelligence/pending-review-gate.js';
+import { SpeechIntelligenceService } from '../services/speech/intelligence/speech-intelligence-service.js';
 import { SpeechSessionManager } from '../services/speech/speech-session-manager.js';
 import { WhisperLocalProvider } from '../services/speech/whisper/whisper-local-provider.js';
 import { WhisperModelManager } from '../services/speech/whisper/whisper-model-manager.js';
@@ -217,6 +219,25 @@ export class AppLifecycle {
     const credentialManager = new CredentialManager();
     const dictionaryRepository = new DictionaryRepository(db);
     const dictionaryService = new DictionaryService(dictionaryRepository);
+    const speechIntelligenceService = new SpeechIntelligenceService({
+      db,
+      getDictionaryRules: () => {
+        const entries = dictionaryRepository.listEnabled();
+        const rules: Array<{ source: string; replacement: string; enabled: boolean }> = [];
+        for (const entry of entries) {
+          const replacement = entry.preferredReplacement ?? entry.term;
+          rules.push({ source: entry.term, replacement, enabled: true });
+          for (const alias of entry.aliases) {
+            rules.push({ source: alias, replacement, enabled: true });
+          }
+        }
+        return rules;
+      },
+    });
+    const pendingReviewGate = new PendingReviewGate(speechIntelligenceService);
+    this.deps.cleanupManager.register('pending-review-gate', () => {
+      pendingReviewGate.clearAll();
+    });
     const personalizationRepository = new PersonalizationRepository(db);
     const appMetadataProvider = new WindowsAppMetadataProvider({
       targetManager: targetWindowManager,
@@ -414,15 +435,27 @@ export class AppLifecycle {
           this.deps.windowManager.sendSpeechTranscript?.(segment);
           return;
         }
-        widgetManager.sendSpeechTranscript?.(segment);
-        if (segment.isFinal) {
+        const processed = segment.isFinal
+          ? speechIntelligenceService.processFinalSegment(segment)
+          : segment;
+        widgetManager.sendSpeechTranscript?.(processed);
+        if (processed.isFinal) {
           const fallbackLanguage = speechSessionManager.getStatus().language;
-          historyService.recordSegment(segment, fallbackLanguage);
-          void insertionManager.handleFinalTranscript(segment);
+          const activeProvider = settingsRepository.get('speechProvider');
+          if (pendingReviewGate.shouldHold(processed, activeProvider)) {
+            // Hold low-confidence voice_typing segment until user applies or dismisses.
+            pendingReviewGate.hold(processed, fallbackLanguage);
+          } else {
+            historyService.recordSegment(processed, fallbackLanguage);
+            void insertionManager.handleFinalTranscript(processed);
+          }
         }
       },
       onStatusChanged: (status) => {
         if (status.state === 'listening' && status.sessionId) {
+          if (previousSpeechSessionId && previousSpeechSessionId !== status.sessionId) {
+            pendingReviewGate.clearSession(previousSpeechSessionId);
+          }
           previousSpeechSessionId = status.sessionId;
           previousSpeechPurpose = status.purpose ?? 'voice_typing';
           if (previousSpeechPurpose === 'voice_typing') {
@@ -480,6 +513,20 @@ export class AppLifecycle {
       conversationService,
       voiceCommandService,
       commandDiscoveryService,
+      speechIntelligenceService,
+      onResolveTranscriptReview: (request) => {
+        const resolved = pendingReviewGate.resolve(
+          request.reviewId,
+          request.action,
+          request.correctedText,
+        );
+        if (!resolved.ok) {
+          return false;
+        }
+        historyService.recordSegment(resolved.segment, resolved.language);
+        void insertionManager.handleFinalTranscript(resolved.segment);
+        return true;
+      },
       onOpenMainWindow: () => {
         this.deps.windowManager.focusOrCreateMainWindow();
       },

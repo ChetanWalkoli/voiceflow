@@ -13,6 +13,7 @@ import { personalizationMigration } from './011-personalization.js';
 import { conversationsMigration } from './012-conversations.js';
 import { voiceCommandsMigration } from './013-voice-commands.js';
 import { commandDiscoveryMigration } from './014-command-discovery.js';
+import { speechIntelligenceMigration } from './015-speech-intelligence.js';
 
 export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
   initialSettingsMigration,
@@ -29,4 +30,5 @@ export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
   conversationsMigration,
   voiceCommandsMigration,
   commandDiscoveryMigration,
+  speechIntelligenceMigration,
 ];
