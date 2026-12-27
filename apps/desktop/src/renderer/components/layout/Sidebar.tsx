@@ -11,6 +11,7 @@ const NAV_ITEMS: readonly NavEntry[] = [
   { route: 'dashboard', label: 'Dashboard' },
   { route: 'conversations', label: 'Conversations' },
   { route: 'writing', label: 'AI Writing' },
+  { route: 'commands', label: 'Commands' },
   { route: 'history', label: 'History' },
   { route: 'dictionary', label: 'Dictionary' },
   { route: 'settings', label: 'Settings' },

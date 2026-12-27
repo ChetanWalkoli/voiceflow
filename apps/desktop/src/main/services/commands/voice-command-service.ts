@@ -9,8 +9,12 @@ import {
 } from '@voiceflow/shared-types';
 import { UpdateVoiceCommandSettingsSchema } from '@voiceflow/shared-schemas';
 import { logger } from '../logger.js';
+import { normalizeCommandText } from './command-normalizer.js';
 import { parseVoiceCommand } from './command-parser.js';
-import { VoiceCommandRegistry } from './command-registry.js';
+import {
+  VoiceCommandRegistry,
+  type RegisteredVoiceCommand,
+} from './command-registry.js';
 
 interface VoiceCommandSettingsRow {
   enabled: number;
@@ -21,6 +25,8 @@ interface VoiceCommandSettingsRow {
 export interface VoiceCommandServiceOptions {
   readonly db: Database.Database;
   readonly registry?: VoiceCommandRegistry;
+  readonly resolvePersonalAlias?: (normalizedPhrase: string) => RegisteredVoiceCommand | null;
+  readonly onSuccessfulExecution?: (commandId: string) => void;
   readonly onExecuteAction?: (action: VoiceCommandAction) => void;
   readonly onResultEvent?: (result: VoiceCommandExecutionResult) => void;
 }
@@ -33,6 +39,10 @@ export interface VoiceCommandServiceOptions {
 export class VoiceCommandService {
   private readonly db: Database.Database;
   private readonly registry: VoiceCommandRegistry;
+  private readonly resolvePersonalAlias:
+    | ((normalizedPhrase: string) => RegisteredVoiceCommand | null)
+    | undefined;
+  private readonly onSuccessfulExecution: ((commandId: string) => void) | undefined;
   private readonly onExecuteAction: (action: VoiceCommandAction) => void;
   private readonly onResultEvent: (result: VoiceCommandExecutionResult) => void;
   private readonly executedRequestIds = new Set<string>();
@@ -40,6 +50,8 @@ export class VoiceCommandService {
   constructor(options: VoiceCommandServiceOptions) {
     this.db = options.db;
     this.registry = options.registry ?? new VoiceCommandRegistry();
+    this.resolvePersonalAlias = options.resolvePersonalAlias;
+    this.onSuccessfulExecution = options.onSuccessfulExecution;
     this.onExecuteAction = options.onExecuteAction ?? (() => undefined);
     this.onResultEvent = options.onResultEvent ?? (() => undefined);
   }
@@ -123,7 +135,14 @@ export class VoiceCommandService {
     }
 
     const parsed = parseVoiceCommand(transcript, this.registry);
-    if (parsed.status === 'unknown') {
+    let resolvedCommand: RegisteredVoiceCommand | null =
+      parsed.status === 'matched' ? parsed.command : null;
+
+    if (parsed.status === 'unknown' && this.resolvePersonalAlias) {
+      resolvedCommand = this.resolvePersonalAlias(normalizeCommandText(transcript));
+    }
+
+    if (!resolvedCommand && parsed.status === 'unknown') {
       return this.emit({
         ok: false,
         requestId,
@@ -140,7 +159,7 @@ export class VoiceCommandService {
       });
     }
 
-    if (parsed.status === 'ambiguous') {
+    if (!resolvedCommand && parsed.status === 'ambiguous') {
       return this.emit({
         ok: false,
         requestId,
@@ -167,7 +186,7 @@ export class VoiceCommandService {
       });
     }
 
-    const { command } = parsed;
+    const command = resolvedCommand!;
     this.executedRequestIds.add(requestId);
     if (this.executedRequestIds.size > 100) {
       const oldest = this.executedRequestIds.values().next().value;
@@ -178,6 +197,7 @@ export class VoiceCommandService {
 
     try {
       this.onExecuteAction(command.action);
+      this.onSuccessfulExecution?.(command.id);
       logger.info({ commandId: command.id }, 'Voice command executed');
       return this.emit({
         ok: true,

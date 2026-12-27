@@ -1,4 +1,14 @@
 export {
+  CommandAliasIdRequestSchema,
+  CommandDiscoveryRouteSchema,
+  CommandDiscoverySettingsSchema,
+  CreateCommandAliasSchema,
+  GetCommandSuggestionsRequestSchema,
+  UpdateCommandAliasSchema,
+  UpdateCommandDiscoverySettingsSchema,
+} from './command-discovery.js';
+
+export {
   ExecuteVoiceCommandRequestSchema,
   UpdateVoiceCommandSettingsSchema,
   VoiceCommandCategorySchema,

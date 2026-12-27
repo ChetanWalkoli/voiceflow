@@ -221,6 +221,22 @@ describe('FloatingWidget UI', () => {
         execute: vi.fn(),
         onResultEvent: vi.fn(() => () => undefined),
       },
+      commandDiscovery: {
+        getSettings: vi.fn().mockResolvedValue({
+          contextualSuggestionsEnabled: true,
+          personalAliasesEnabled: true,
+          usageBasedSuggestionsEnabled: false,
+          updatedAt: 0,
+        }),
+        updateSettings: vi.fn(),
+        listAliases: vi.fn().mockResolvedValue([]),
+        createAlias: vi.fn(),
+        updateAlias: vi.fn(),
+        deleteAlias: vi.fn(),
+        getSuggestions: vi.fn().mockResolvedValue([]),
+        getUsage: vi.fn().mockResolvedValue([]),
+        clearUsage: vi.fn().mockResolvedValue({ cleared: true }),
+      },
     };
 
     Object.defineProperty(window, 'voiceflow', {

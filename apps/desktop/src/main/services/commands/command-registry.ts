@@ -14,7 +14,7 @@ const BUILT_IN_COMMANDS: readonly RegisteredVoiceCommand[] = Object.freeze([
     id: 'nav.dashboard',
     label: 'Open Dashboard',
     description: 'Navigate to the Voiceflow dashboard.',
-    aliases: ['open dashboard', 'go to dashboard', 'show dashboard', 'dashboard'],
+    aliases: ['open dashboard', 'go to dashboard', 'show dashboard', 'dashboard', 'dashboard kholo'],
     category: 'navigation',
     riskLevel: 'low',
     requiresConfirmation: false,
@@ -44,6 +44,7 @@ const BUILT_IN_COMMANDS: readonly RegisteredVoiceCommand[] = Object.freeze([
       'show my transcription history',
       'open transcription history',
       'go to history',
+      'history dikhao',
     ],
     category: 'navigation',
     riskLevel: 'low',
@@ -91,6 +92,8 @@ const BUILT_IN_COMMANDS: readonly RegisteredVoiceCommand[] = Object.freeze([
       'go to settings',
       'show settings',
       'settings',
+      'settings kholo',
+      'mujhe settings dikhao',
       'go to personalization settings',
       'open personalization',
       'open microphone settings',
@@ -108,7 +111,7 @@ const BUILT_IN_COMMANDS: readonly RegisteredVoiceCommand[] = Object.freeze([
     id: 'typing.start',
     label: 'Start Voice Typing',
     description: 'Release command mode and start voice typing.',
-    aliases: ['start voice typing', 'start dictation', 'begin voice typing'],
+    aliases: ['start voice typing', 'start dictation', 'begin voice typing', 'voice typing shuru karo'],
     category: 'voice_typing',
     riskLevel: 'medium',
     requiresConfirmation: false,
@@ -177,6 +180,7 @@ const BUILT_IN_COMMANDS: readonly RegisteredVoiceCommand[] = Object.freeze([
       'enable dark mode',
       'dark mode',
       'turn on dark mode',
+      'theme dark karo',
     ],
     category: 'settings',
     riskLevel: 'low',
@@ -274,6 +278,10 @@ export class VoiceCommandRegistry {
         enabled,
       }),
     );
+  }
+
+  findById(id: string): RegisteredVoiceCommand | null {
+    return this.commands.find((c) => c.id === id && c.enabled) ?? null;
   }
 
   findByNormalizedAlias(normalizedAlias: string): readonly RegisteredVoiceCommand[] {

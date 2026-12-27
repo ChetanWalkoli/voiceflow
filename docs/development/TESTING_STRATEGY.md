@@ -123,6 +123,10 @@
 - `speech-routing-isolation.test.ts`: 3-way routing isolation (`voice_typing`, `conversation`, `voice_command`), `voice_command` → `conversation` conflict rejection, safe `voice_command` → `voice_typing` handoff after release.
 - `floating-widget.test.tsx`: `Command` button disabled guard (no mic session started) and enabled `purpose: 'voice_command'` activation.
 
+### Feature 17 (Smart Command Discovery & Personalized Suggestions)
+- `command-discovery.test.ts`: migration `014` idempotency, privacy-conscious defaults (usage tracking OFF), English/Hinglish/Devanagari aliases, duplicate/built-in collision/unknown command rejection, alias resolution via `VoiceCommandService`, opt-in usage tracking & clearing, deterministic route-aware suggestions.
+- `command-discovery-page.test.tsx`: command search, category filter, empty state, personal alias creation and confirmed deletion.
+
 > Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 
 ## 3. Acceptance Criteria Rules

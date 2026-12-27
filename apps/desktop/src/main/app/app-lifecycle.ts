@@ -19,6 +19,9 @@ import {
 import { applyMediaPermissionPolicy } from '../security/media-permissions.js';
 import { applyContentSecurityPolicy } from '../security/web-security.js';
 import { logger } from '../services/logger.js';
+import { CommandDiscoveryRepository } from '../services/commands/command-discovery-repository.js';
+import { CommandDiscoveryService } from '../services/commands/command-discovery-service.js';
+import { VoiceCommandRegistry } from '../services/commands/command-registry.js';
 import { VoiceCommandService } from '../services/commands/voice-command-service.js';
 import { ConversationRepository } from '../services/conversation/conversation-repository.js';
 import { ConversationService } from '../services/conversation/conversation-service.js';
@@ -227,8 +230,20 @@ export class AppLifecycle {
     );
     const geminiCredentialManager = new GeminiCredentialManager();
     const geminiProvider = new GeminiProvider();
+    const voiceCommandRegistry = new VoiceCommandRegistry();
+    const commandDiscoveryRepository = new CommandDiscoveryRepository(db);
+    const commandDiscoveryService = new CommandDiscoveryService(
+      commandDiscoveryRepository,
+      voiceCommandRegistry,
+    );
     const voiceCommandService = new VoiceCommandService({
       db,
+      registry: voiceCommandRegistry,
+      resolvePersonalAlias: (normalizedPhrase) =>
+        commandDiscoveryService.resolveEnabledAlias(normalizedPhrase),
+      onSuccessfulExecution: (commandId) => {
+        commandDiscoveryService.recordSuccessfulExecution(commandId);
+      },
       onExecuteAction: (action) => {
         if (action.type === 'show-app') {
           this.deps.windowManager.focusOrCreateMainWindow();
@@ -464,6 +479,7 @@ export class AppLifecycle {
       personalizationService,
       conversationService,
       voiceCommandService,
+      commandDiscoveryService,
       onOpenMainWindow: () => {
         this.deps.windowManager.focusOrCreateMainWindow();
       },

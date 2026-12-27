@@ -12,6 +12,7 @@ import { dictionarySettingsMigration } from './010-dictionary-settings.js';
 import { personalizationMigration } from './011-personalization.js';
 import { conversationsMigration } from './012-conversations.js';
 import { voiceCommandsMigration } from './013-voice-commands.js';
+import { commandDiscoveryMigration } from './014-command-discovery.js';
 
 export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
   initialSettingsMigration,
@@ -27,4 +28,5 @@ export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
   personalizationMigration,
   conversationsMigration,
   voiceCommandsMigration,
+  commandDiscoveryMigration,
 ];

@@ -1,4 +1,15 @@
 import type {
+  CommandAlias,
+  CommandDiscoverySettings,
+  CommandSuggestion,
+  CommandUsageSummary,
+  CreateCommandAliasInput,
+  DeleteCommandAliasResult,
+  GetCommandSuggestionsRequest,
+  UpdateCommandAliasInput,
+  UpdateCommandDiscoverySettingsInput,
+} from './command-discovery.js';
+import type {
   ExecuteVoiceCommandRequest,
   UpdateVoiceCommandSettingsInput,
   VoiceCommandDefinition,
@@ -154,6 +165,15 @@ export const IPC_CHANNELS = {
   COMMANDS_GET_CATALOG: 'commands:get-catalog',
   COMMANDS_EXECUTE: 'commands:execute',
   COMMANDS_RESULT_EVENT: 'commands:result-event',
+  DISCOVERY_GET_SETTINGS: 'command-discovery:get-settings',
+  DISCOVERY_UPDATE_SETTINGS: 'command-discovery:update-settings',
+  DISCOVERY_LIST_ALIASES: 'command-discovery:list-aliases',
+  DISCOVERY_CREATE_ALIAS: 'command-discovery:create-alias',
+  DISCOVERY_UPDATE_ALIAS: 'command-discovery:update-alias',
+  DISCOVERY_DELETE_ALIAS: 'command-discovery:delete-alias',
+  DISCOVERY_GET_SUGGESTIONS: 'command-discovery:get-suggestions',
+  DISCOVERY_GET_USAGE: 'command-discovery:get-usage',
+  DISCOVERY_CLEAR_USAGE: 'command-discovery:clear-usage',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -322,5 +342,20 @@ export interface VoiceflowApi {
     onResultEvent: (
       listener: (result: VoiceCommandExecutionResult) => void,
     ) => () => void;
+  };
+  readonly commandDiscovery: {
+    getSettings: () => Promise<CommandDiscoverySettings>;
+    updateSettings: (
+      input: UpdateCommandDiscoverySettingsInput,
+    ) => Promise<CommandDiscoverySettings>;
+    listAliases: () => Promise<readonly CommandAlias[]>;
+    createAlias: (input: CreateCommandAliasInput) => Promise<CommandAlias>;
+    updateAlias: (input: UpdateCommandAliasInput) => Promise<CommandAlias>;
+    deleteAlias: (request: { readonly id: string }) => Promise<DeleteCommandAliasResult>;
+    getSuggestions: (
+      request: GetCommandSuggestionsRequest,
+    ) => Promise<readonly CommandSuggestion[]>;
+    getUsage: () => Promise<readonly CommandUsageSummary[]>;
+    clearUsage: () => Promise<{ readonly cleared: boolean }>;
   };
 }

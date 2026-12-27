@@ -20,6 +20,13 @@ export function getRouteMeta(route: AppRoute): RouteMeta {
     };
   }
 
+  if (route === 'commands') {
+    return {
+      title: 'Commands',
+      description: 'Discover voice commands, manage personal aliases, and customize suggestions.',
+    };
+  }
+
   if (route === 'history') {
     return {
       title: 'Transcription History',

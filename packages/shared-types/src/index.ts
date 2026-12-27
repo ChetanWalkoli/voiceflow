@@ -104,6 +104,20 @@ export type {
 } from './speech.js';
 
 export {
+  COMMAND_DISCOVERY_LIMITS,
+  DEFAULT_COMMAND_DISCOVERY_SETTINGS,
+  type CommandAlias,
+  type CommandDiscoverySettings,
+  type CommandSuggestion,
+  type CommandUsageSummary,
+  type CreateCommandAliasInput,
+  type DeleteCommandAliasResult,
+  type GetCommandSuggestionsRequest,
+  type UpdateCommandAliasInput,
+  type UpdateCommandDiscoverySettingsInput,
+} from './command-discovery.js';
+
+export {
   DEFAULT_VOICE_COMMAND_SETTINGS,
   type ExecuteVoiceCommandRequest,
   type UpdateVoiceCommandSettingsInput,

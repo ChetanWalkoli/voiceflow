@@ -3,6 +3,7 @@ import { IPC_CHANNELS, type ThemeMode } from '@voiceflow/shared-types';
 import type { SettingsRepository } from '../database/repositories/settings-repository.js';
 import type { TranscriptionHistoryService } from '../history/transcription-history-service.js';
 import type { TextInsertionManager } from '../insertion/text-insertion-manager.js';
+import type { CommandDiscoveryService } from '../services/commands/command-discovery-service.js';
 import type { VoiceCommandService } from '../services/commands/voice-command-service.js';
 import type { ConversationService } from '../services/conversation/conversation-service.js';
 import type { DictionaryService } from '../services/dictionary/dictionary-service.js';
@@ -17,6 +18,7 @@ import type { WritingIntelligenceService } from '../services/writing/writing-int
 import type { FloatingWidgetManager } from '../windows/floating-widget-manager.js';
 import { logger } from '../services/logger.js';
 import { getAppInfo, getAppStatus, handlePing } from './app-handlers.js';
+import { createCommandDiscoveryIpcHandlers } from './command-discovery-handlers.js';
 import { createVoiceCommandsIpcHandlers } from './commands-handlers.js';
 import { createConversationIpcHandlers } from './conversation-handlers.js';
 import { createDictionaryIpcHandlers } from './dictionary-handlers.js';
@@ -48,6 +50,7 @@ export interface RegisterIpcOptions {
   readonly personalizationService?: PersonalizationService;
   readonly conversationService?: ConversationService;
   readonly voiceCommandService?: VoiceCommandService;
+  readonly commandDiscoveryService?: CommandDiscoveryService;
   readonly onOpenMainWindow?: () => void;
   readonly onThemeChanged?: (theme: ThemeMode) => void;
 }
@@ -430,6 +433,40 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
     );
   }
 
+  if (options.commandDiscoveryService) {
+    const discHandlers = createCommandDiscoveryIpcHandlers(
+      options.commandDiscoveryService,
+    );
+    ipcMain.handle(IPC_CHANNELS.DISCOVERY_GET_SETTINGS, () =>
+      discHandlers.getSettings(),
+    );
+    ipcMain.handle(
+      IPC_CHANNELS.DISCOVERY_UPDATE_SETTINGS,
+      (_event, rawInput: unknown) => discHandlers.updateSettings(rawInput),
+    );
+    ipcMain.handle(IPC_CHANNELS.DISCOVERY_LIST_ALIASES, () =>
+      discHandlers.listAliases(),
+    );
+    ipcMain.handle(IPC_CHANNELS.DISCOVERY_CREATE_ALIAS, (_event, rawInput: unknown) =>
+      discHandlers.createAlias(rawInput),
+    );
+    ipcMain.handle(IPC_CHANNELS.DISCOVERY_UPDATE_ALIAS, (_event, rawInput: unknown) =>
+      discHandlers.updateAlias(rawInput),
+    );
+    ipcMain.handle(
+      IPC_CHANNELS.DISCOVERY_DELETE_ALIAS,
+      (_event, rawRequest: unknown) => discHandlers.deleteAlias(rawRequest),
+    );
+    ipcMain.handle(
+      IPC_CHANNELS.DISCOVERY_GET_SUGGESTIONS,
+      (_event, rawRequest: unknown) => discHandlers.getSuggestions(rawRequest),
+    );
+    ipcMain.handle(IPC_CHANNELS.DISCOVERY_GET_USAGE, () => discHandlers.getUsage());
+    ipcMain.handle(IPC_CHANNELS.DISCOVERY_CLEAR_USAGE, () =>
+      discHandlers.clearUsage(),
+    );
+  }
+
   handlersRegistered = true;
   logger.info('Allowlisted IPC handlers registered');
 }
@@ -505,5 +542,14 @@ export function unregisterIpcHandlers(): void {
   ipcMain.removeHandler(IPC_CHANNELS.COMMANDS_UPDATE_SETTINGS);
   ipcMain.removeHandler(IPC_CHANNELS.COMMANDS_GET_CATALOG);
   ipcMain.removeHandler(IPC_CHANNELS.COMMANDS_EXECUTE);
+  ipcMain.removeHandler(IPC_CHANNELS.DISCOVERY_GET_SETTINGS);
+  ipcMain.removeHandler(IPC_CHANNELS.DISCOVERY_UPDATE_SETTINGS);
+  ipcMain.removeHandler(IPC_CHANNELS.DISCOVERY_LIST_ALIASES);
+  ipcMain.removeHandler(IPC_CHANNELS.DISCOVERY_CREATE_ALIAS);
+  ipcMain.removeHandler(IPC_CHANNELS.DISCOVERY_UPDATE_ALIAS);
+  ipcMain.removeHandler(IPC_CHANNELS.DISCOVERY_DELETE_ALIAS);
+  ipcMain.removeHandler(IPC_CHANNELS.DISCOVERY_GET_SUGGESTIONS);
+  ipcMain.removeHandler(IPC_CHANNELS.DISCOVERY_GET_USAGE);
+  ipcMain.removeHandler(IPC_CHANNELS.DISCOVERY_CLEAR_USAGE);
   handlersRegistered = false;
 }

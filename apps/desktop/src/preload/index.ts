@@ -2,8 +2,12 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import {
   IPC_CHANNELS,
   type ConversationStreamEvent,
+  type CreateCommandAliasInput,
   type CreateConversationInput,
   type ExecuteVoiceCommandRequest,
+  type GetCommandSuggestionsRequest,
+  type UpdateCommandAliasInput,
+  type UpdateCommandDiscoverySettingsInput,
   type UpdateVoiceCommandSettingsInput,
   type VoiceCommandExecutionResult,
   type CreateDictionaryEntryInput,
@@ -38,6 +42,12 @@ import {
   AppSettingsSchema,
   AppStatusSchema,
   CancelConversationSchema,
+  CommandAliasIdRequestSchema,
+  CommandDiscoverySettingsSchema,
+  CreateCommandAliasSchema,
+  GetCommandSuggestionsRequestSchema,
+  UpdateCommandAliasSchema,
+  UpdateCommandDiscoverySettingsSchema,
   ConversationIdRequestSchema,
   ConversationListQuerySchema,
   ConversationMessagesQuerySchema,
@@ -660,6 +670,41 @@ const voiceflowApi: VoiceflowApi = {
         ipcRenderer.removeListener(IPC_CHANNELS.COMMANDS_RESULT_EVENT, handler);
       };
     },
+  },
+  commandDiscovery: {
+    getSettings: async () => {
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.DISCOVERY_GET_SETTINGS,
+      );
+      return CommandDiscoverySettingsSchema.parse(result);
+    },
+    updateSettings: async (input: UpdateCommandDiscoverySettingsInput) => {
+      const validated = UpdateCommandDiscoverySettingsSchema.parse(input);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.DISCOVERY_UPDATE_SETTINGS,
+        validated,
+      );
+      return CommandDiscoverySettingsSchema.parse(result);
+    },
+    listAliases: async () => ipcRenderer.invoke(IPC_CHANNELS.DISCOVERY_LIST_ALIASES),
+    createAlias: async (input: CreateCommandAliasInput) => {
+      const validated = CreateCommandAliasSchema.parse(input);
+      return ipcRenderer.invoke(IPC_CHANNELS.DISCOVERY_CREATE_ALIAS, validated);
+    },
+    updateAlias: async (input: UpdateCommandAliasInput) => {
+      const validated = UpdateCommandAliasSchema.parse(input);
+      return ipcRenderer.invoke(IPC_CHANNELS.DISCOVERY_UPDATE_ALIAS, validated);
+    },
+    deleteAlias: async (request: { readonly id: string }) => {
+      const validated = CommandAliasIdRequestSchema.parse(request);
+      return ipcRenderer.invoke(IPC_CHANNELS.DISCOVERY_DELETE_ALIAS, validated);
+    },
+    getSuggestions: async (request: GetCommandSuggestionsRequest) => {
+      const validated = GetCommandSuggestionsRequestSchema.parse(request);
+      return ipcRenderer.invoke(IPC_CHANNELS.DISCOVERY_GET_SUGGESTIONS, validated);
+    },
+    getUsage: async () => ipcRenderer.invoke(IPC_CHANNELS.DISCOVERY_GET_USAGE),
+    clearUsage: async () => ipcRenderer.invoke(IPC_CHANNELS.DISCOVERY_CLEAR_USAGE),
   },
 };
 
