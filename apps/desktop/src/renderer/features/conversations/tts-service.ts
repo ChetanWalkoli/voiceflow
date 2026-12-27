@@ -31,6 +31,7 @@ export class BrowserTtsService implements TtsService {
   private voiceUri: string | null = null;
   private rate = 1.0;
   private pitch = 1.0;
+  private utteranceToken = 0;
 
   isAvailable(): boolean {
     return (
@@ -81,7 +82,8 @@ export class BrowserTtsService implements TtsService {
     }
 
     try {
-      // Prevent overlapping or duplicate utterances
+      // Prevent overlapping or duplicate utterances and invalidate any stale callbacks
+      const token = ++this.utteranceToken;
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(trimmed);
       utterance.rate = this.rate;
@@ -96,9 +98,21 @@ export class BrowserTtsService implements TtsService {
         }
       }
 
-      utterance.onstart = () => callbacks?.onStart?.();
-      utterance.onend = () => callbacks?.onEnd?.();
-      utterance.onerror = () => callbacks?.onError?.();
+      utterance.onstart = () => {
+        if (this.utteranceToken === token) {
+          callbacks?.onStart?.();
+        }
+      };
+      utterance.onend = () => {
+        if (this.utteranceToken === token) {
+          callbacks?.onEnd?.();
+        }
+      };
+      utterance.onerror = () => {
+        if (this.utteranceToken === token) {
+          callbacks?.onError?.();
+        }
+      };
       window.speechSynthesis.speak(utterance);
       return true;
     } catch {
@@ -108,6 +122,7 @@ export class BrowserTtsService implements TtsService {
   }
 
   cancel(): void {
+    this.utteranceToken += 1;
     if (!this.isAvailable()) {
       return;
     }

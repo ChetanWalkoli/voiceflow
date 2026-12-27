@@ -87,7 +87,7 @@ describe('ConversationService', () => {
     });
 
     expect(second.status).toBe('failed');
-    expect(second.error?.code).toBe('WRITING_BUSY');
+    expect(second.error?.code).toBe('CONVERSATION_BUSY');
     expect(service.cancel('req-a')).toBe(true);
 
     resolveFirst?.({ ok: true, text: 'Done.', error: null });

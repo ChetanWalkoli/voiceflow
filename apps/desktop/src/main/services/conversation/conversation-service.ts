@@ -191,7 +191,7 @@ export class ConversationService {
         userMessage: null,
         assistantMessage: null,
         error: {
-          code: 'WRITING_BUSY',
+          code: 'CONVERSATION_BUSY',
           message: 'Another response is already being generated. Cancel it or wait.',
           retryable: false,
         },

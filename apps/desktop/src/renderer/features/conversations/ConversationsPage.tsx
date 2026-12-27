@@ -145,6 +145,14 @@ export function ConversationsPage() {
       unsubStream();
       unsubTranscript();
       ttsRef.current?.cancel();
+      if (activeRequestIdRef.current) {
+        void api.conversation.cancel({ requestId: activeRequestIdRef.current });
+        activeRequestIdRef.current = null;
+      }
+      if (activeSessionIdRef.current) {
+        void api.speech.stopSession();
+        activeSessionIdRef.current = null;
+      }
       void audioEngineRef.current?.stopCapture();
     };
   }, []);
@@ -194,9 +202,20 @@ export function ConversationsPage() {
   };
 
   const handleSelectConversation = (id: string) => {
+    const api = getVoiceflowApi();
     ttsRef.current?.cancel();
+    if (activeRequestIdRef.current && api) {
+      void api.conversation.cancel({ requestId: activeRequestIdRef.current });
+      activeRequestIdRef.current = null;
+    }
+    if (activeSessionIdRef.current && api) {
+      void audioEngineRef.current?.stopCapture();
+      void api.speech.stopSession();
+      activeSessionIdRef.current = null;
+    }
     setActiveId(id);
     setStreamingText('');
+    setInterimText('');
     setErrorMessage(null);
     setTurnState('idle');
   };
@@ -329,7 +348,10 @@ export function ConversationsPage() {
     setErrorMessage(null);
     setInterimText('');
 
-    const started = await api.speech.startSession({ language: speechLanguage });
+    const started = await api.speech.startSession({
+      language: speechLanguage,
+      purpose: 'conversation',
+    });
     if (!started.ok || !started.status.sessionId) {
       setErrorMessage(started.status.error ?? 'Unable to start speech recognition.');
       setTurnState('error');

@@ -341,10 +341,16 @@ export class AppLifecycle {
     });
 
     let previousSpeechSessionId: string | null = null;
+    let previousSpeechPurpose: 'voice_typing' | 'conversation' | null = null;
     speechSessionManager.setEventListeners({
-      onTranscript: (segment) => {
+      onTranscript: (segment, purpose) => {
+        if (purpose === 'conversation') {
+          // Strict routing isolation: conversation transcripts must never reach
+          // TextInsertionManager, ClipboardManager, Win32Bridge, or voice-typing history.
+          this.deps.windowManager.sendSpeechTranscript?.(segment);
+          return;
+        }
         widgetManager.sendSpeechTranscript?.(segment);
-        this.deps.windowManager.sendSpeechTranscript?.(segment);
         if (segment.isFinal) {
           const fallbackLanguage = speechSessionManager.getStatus().language;
           historyService.recordSegment(segment, fallbackLanguage);
@@ -354,18 +360,31 @@ export class AppLifecycle {
       onStatusChanged: (status) => {
         if (status.state === 'listening' && status.sessionId) {
           previousSpeechSessionId = status.sessionId;
-          historyService.trackSessionLanguage(status.sessionId, status.language);
-          insertionManager.beginSession(status.sessionId);
+          previousSpeechPurpose = status.purpose ?? 'voice_typing';
+          if (previousSpeechPurpose === 'voice_typing') {
+            historyService.trackSessionLanguage(status.sessionId, status.language);
+            insertionManager.beginSession(status.sessionId);
+          }
         } else if (
           (status.state === 'idle' || status.state === 'error') &&
           previousSpeechSessionId
         ) {
-          historyService.forgetSession(previousSpeechSessionId);
-          insertionManager.endSession(previousSpeechSessionId);
+          if (previousSpeechPurpose === 'voice_typing') {
+            historyService.forgetSession(previousSpeechSessionId);
+            insertionManager.endSession(previousSpeechSessionId);
+          }
           previousSpeechSessionId = null;
+          previousSpeechPurpose = null;
         }
-        widgetManager.sendSpeechStatus?.(status);
-        this.deps.windowManager.sendSpeechStatus?.(status);
+        if (
+          status.purpose === 'conversation' ||
+          previousSpeechPurpose === 'conversation'
+        ) {
+          this.deps.windowManager.sendSpeechStatus?.(status);
+        } else {
+          widgetManager.sendSpeechStatus?.(status);
+          this.deps.windowManager.sendSpeechStatus?.(status);
+        }
       },
     });
 

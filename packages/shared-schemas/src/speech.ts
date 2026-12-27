@@ -4,6 +4,8 @@ export const MAX_AUDIO_CHUNK_BYTES = 128 * 1024; // 128 KB (~4 seconds of 16kHz 
 
 export const SpeechLanguageSchema = z.enum(['en', 'hi', 'multi']);
 
+export const SpeechSessionPurposeSchema = z.enum(['voice_typing', 'conversation']);
+
 export const SpeechSessionStateSchema = z.enum([
   'idle',
   'connecting',
@@ -27,6 +29,7 @@ export const TranscriptSegmentSchema = z.object({
 export const SpeechSessionStatusSchema = z.object({
   state: SpeechSessionStateSchema,
   sessionId: z.string().min(1).nullable(),
+  purpose: SpeechSessionPurposeSchema.nullable().optional(),
   language: SpeechLanguageSchema,
   error: z.string().min(1).nullable(),
   queuedBytes: z.number().int().nonnegative(),
@@ -51,6 +54,7 @@ export const ApiKeyInputSchema = z
 export const StartSpeechSessionRequestSchema = z
   .object({
     language: SpeechLanguageSchema.optional(),
+    purpose: SpeechSessionPurposeSchema.optional(),
   })
   .strict();
 

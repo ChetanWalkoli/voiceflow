@@ -110,9 +110,10 @@
 
 ### Feature 14 (AI Voice Conversations)
 - `conversation-repository.test.ts`: migration `012` idempotency, conversation CRUD, escaped search, auto-title, ordered messages, cascade delete, TTS settings persistence.
-- `conversation-service.test.ts`: streaming reply deltas, multi-turn bounded context, untrusted delimiter separation, single active request lock (`WRITING_BUSY`), cancellation, missing API key handling.
+- `conversation-service.test.ts`: streaming reply deltas, multi-turn bounded context, untrusted delimiter separation, single active request lock (`CONVERSATION_BUSY`), cancellation, missing API key handling.
 - `conversation-ipc.test.ts`: strict Zod validation, unknown field rejection, TTS rate bounds.
-- `conversations-page.test.tsx`: empty state, send message & render response, safe unavailable `BrowserTtsService` handling.
+- `conversations-page.test.tsx`: empty state, send message & render response, safe unavailable `BrowserTtsService` handling, stale utterance callback token guard.
+- `speech-routing-isolation.test.ts`: single microphone ownership (`voice_typing` vs `conversation`), actionable conflict errors, safe handoff after release, strict routing isolation preventing conversation transcripts from reaching `TextInsertionManager` / `TranscriptionHistoryService`, late audio chunk rejection, idempotent `dispose()`.
 
 > Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 

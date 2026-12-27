@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type {
   SpeechLanguage,
   SpeechProviderId,
+  SpeechSessionPurpose,
   SpeechSessionState,
   SpeechSessionStatus,
   StartSpeechSessionResult,
@@ -34,7 +35,7 @@ export interface SpeechSessionManagerOptions {
   readonly getActiveProvider?: () => SpeechProviderId;
   readonly getDeepgramKeyterms?: () => readonly string[];
   readonly getWhisperPrompt?: () => string;
-  readonly onTranscript?: (segment: TranscriptSegment) => void;
+  readonly onTranscript?: (segment: TranscriptSegment, purpose: SpeechSessionPurpose) => void;
   readonly onStatusChanged?: (status: SpeechSessionStatus) => void;
   readonly fetchImpl?: typeof fetch;
 }
@@ -53,11 +54,14 @@ export class SpeechSessionManager {
   private readonly getDeepgramKeyterms: () => readonly string[];
   private readonly getWhisperPrompt: () => string;
   private readonly fetchImpl: typeof fetch;
-  private onTranscript: ((segment: TranscriptSegment) => void) | undefined;
+  private onTranscript:
+    | ((segment: TranscriptSegment, purpose: SpeechSessionPurpose) => void)
+    | undefined;
   private onStatusChanged: ((status: SpeechSessionStatus) => void) | undefined;
 
   private state: SpeechSessionState = 'idle';
   private sessionId: string | null = null;
+  private purpose: SpeechSessionPurpose | null = null;
   private language: SpeechLanguage = 'en';
   private error: string | null = null;
   private connection: SpeechProviderConnection | null = null;
@@ -80,17 +84,22 @@ export class SpeechSessionManager {
   }
 
   setEventListeners(listeners: {
-    onTranscript: (segment: TranscriptSegment) => void;
+    onTranscript: (segment: TranscriptSegment, purpose: SpeechSessionPurpose) => void;
     onStatusChanged: (status: SpeechSessionStatus) => void;
   }): void {
     this.onTranscript = listeners.onTranscript;
     this.onStatusChanged = listeners.onStatusChanged;
   }
 
+  getActivePurpose(): SpeechSessionPurpose | null {
+    return this.purpose;
+  }
+
   getStatus(): SpeechSessionStatus {
     return {
       state: this.state,
       sessionId: this.sessionId,
+      purpose: this.purpose,
       language: this.language,
       error: this.error,
       queuedBytes: this.connection?.getBufferedBytes() ?? 0,
@@ -119,7 +128,10 @@ export class SpeechSessionManager {
     }
   }
 
-  async startSession(requestedLanguage?: SpeechLanguage): Promise<StartSpeechSessionResult> {
+  async startSession(
+    requestedLanguage?: SpeechLanguage,
+    requestedPurpose: SpeechSessionPurpose = 'voice_typing',
+  ): Promise<StartSpeechSessionResult> {
     if (this.disposed) {
       return { ok: false, status: this.getStatus() };
     }
@@ -129,6 +141,17 @@ export class SpeechSessionManager {
       this.state === 'listening' ||
       this.state === 'finalizing'
     ) {
+      if (this.purpose && this.purpose !== requestedPurpose) {
+        const ownerLabel =
+          this.purpose === 'conversation' ? 'an AI conversation' : 'voice typing';
+        return {
+          ok: false,
+          status: {
+            ...this.getStatus(),
+            error: `Microphone is currently in use by ${ownerLabel}. Stop it before starting another session.`,
+          },
+        };
+      }
       return { ok: false, status: this.getStatus() };
     }
 
@@ -157,6 +180,7 @@ export class SpeechSessionManager {
     const sessionId = randomUUID();
     this.lastAudioSequence = -1;
     this.transcriptSequence = 0;
+    this.purpose = requestedPurpose;
     this.setState('connecting', sessionId, language, null);
 
     try {
@@ -188,7 +212,7 @@ export class SpeechSessionManager {
               end: event.end,
               timestamp: new Date().toISOString(),
             };
-            this.onTranscript?.(segment);
+            this.onTranscript?.(segment, this.purpose ?? requestedPurpose);
           },
           onError: (message) => {
             if (this.sessionId !== sessionId) {
@@ -301,6 +325,7 @@ export class SpeechSessionManager {
       this.connection = null;
     }
     this.sessionId = null;
+    this.purpose = null;
     this.state = 'idle';
     this.error = null;
     this.onTranscript = undefined;
@@ -316,6 +341,9 @@ export class SpeechSessionManager {
   ): void {
     this.state = state;
     this.sessionId = sessionId;
+    if (state === 'idle' || state === 'error') {
+      this.purpose = null;
+    }
     this.language = language;
     this.error = error;
     this.onStatusChanged?.(this.getStatus());

@@ -90,6 +90,7 @@ export type {
   DeepgramCredentialStatus,
   SendAudioChunkRequest,
   SpeechLanguage,
+  SpeechSessionPurpose,
   SpeechSessionState,
   SpeechSessionStatus,
   StartSpeechSessionRequest,

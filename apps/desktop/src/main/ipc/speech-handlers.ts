@@ -54,7 +54,7 @@ export function createSpeechIpcHandlers(
           ? {}
           : StartSpeechSessionRequestSchema.parse(rawRequest);
       return StartSpeechSessionResultSchema.parse(
-        await sessionManager.startSession(request.language),
+        await sessionManager.startSession(request.language, request.purpose),
       );
     },
 

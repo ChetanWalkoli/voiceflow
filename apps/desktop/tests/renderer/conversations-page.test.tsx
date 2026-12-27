@@ -112,4 +112,52 @@ describe('ConversationsPage & BrowserTtsService', () => {
     expect(tts.speak('Hello')).toBe(false);
     expect(() => tts.cancel()).not.toThrow();
   });
+
+  it('ignores delayed callbacks from a cancelled utterance via generation token', () => {
+    const utterances: Array<{
+      onstart?: (() => void) | null;
+      onend?: (() => void) | null;
+    }> = [];
+
+    const mockSpeechSynthesis = {
+      speak: vi.fn((u) => utterances.push(u)),
+      cancel: vi.fn(),
+      pause: vi.fn(),
+      resume: vi.fn(),
+      getVoices: vi.fn(() => []),
+    };
+
+    class FakeUtterance {
+      rate = 1;
+      pitch = 1;
+      voice = null;
+      onstart: (() => void) | null = null;
+      onend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor(public text: string) {}
+    }
+
+    vi.stubGlobal('speechSynthesis', mockSpeechSynthesis);
+    vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance);
+
+    try {
+      const tts = new BrowserTtsService();
+      const firstEnd = vi.fn();
+      const secondEnd = vi.fn();
+
+      tts.speak('First', { onEnd: firstEnd });
+      tts.cancel();
+      tts.speak('Second', { onEnd: secondEnd });
+
+      // Simulate stale onend from cancelled first utterance
+      utterances[0]?.onend?.();
+      expect(firstEnd).not.toHaveBeenCalled();
+
+      // Current utterance callback fires normally
+      utterances[1]?.onend?.();
+      expect(secondEnd).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

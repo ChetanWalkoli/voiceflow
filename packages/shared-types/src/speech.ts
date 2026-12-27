@@ -1,5 +1,7 @@
 export type SpeechLanguage = 'en' | 'hi' | 'multi';
 
+export type SpeechSessionPurpose = 'voice_typing' | 'conversation';
+
 export type SpeechSessionState =
   | 'idle'
   | 'connecting'
@@ -22,6 +24,7 @@ export interface TranscriptSegment {
 export interface SpeechSessionStatus {
   readonly state: SpeechSessionState;
   readonly sessionId: string | null;
+  readonly purpose?: SpeechSessionPurpose | null | undefined;
   readonly language: SpeechLanguage;
   readonly error: string | null;
   readonly queuedBytes: number;
@@ -39,6 +42,7 @@ export interface ValidateCredentialResult {
 
 export interface StartSpeechSessionRequest {
   readonly language?: SpeechLanguage | undefined;
+  readonly purpose?: SpeechSessionPurpose | undefined;
 }
 
 export interface StartSpeechSessionResult {

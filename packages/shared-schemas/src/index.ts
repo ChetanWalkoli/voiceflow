@@ -140,6 +140,7 @@ export {
   MAX_AUDIO_CHUNK_BYTES,
   SendAudioChunkRequestSchema,
   SpeechLanguageSchema,
+  SpeechSessionPurposeSchema,
   SpeechSessionStateSchema,
   SpeechSessionStatusSchema,
   StartSpeechSessionRequestSchema,
