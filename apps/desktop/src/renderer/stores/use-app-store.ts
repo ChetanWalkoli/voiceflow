@@ -47,7 +47,10 @@ interface AppState {
   appStatus: AppStatus | null;
   statusError: string | null;
   isLoadingStatus: boolean;
+  writingDraftText: string;
   setRoute: (route: AppRoute) => void;
+  openWritingWithText: (text: string) => void;
+  clearWritingDraft: () => void;
   setTheme: (theme: ThemeMode) => Promise<void>;
   toggleTheme: () => Promise<void>;
   loadSettings: () => Promise<void>;
@@ -74,8 +77,13 @@ export const useAppStore = create<AppState>((set, get) => ({
   appStatus: null,
   statusError: null,
   isLoadingStatus: false,
+  writingDraftText: '',
 
   setRoute: (route) => set({ route }),
+
+  openWritingWithText: (text) => set({ route: 'writing', writingDraftText: text }),
+
+  clearWritingDraft: () => set({ writingDraftText: '' }),
 
   setTheme: async (theme) => {
     await get().updateSettings({ theme });

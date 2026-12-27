@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Current Phase | Feature 10 — Offline Speech-to-Text (`whisper.cpp`) |
-| Status | Completed (Pending Manual Windows Verification & Git Approval) |
+| Current Phase | Feature 11 — Gemini AI Writing Intelligence (Phases 11.1–11.10) |
+| Status | Completed (Pending Manual Windows & Live API Smoke Testing & Git Approval) |
 | Last Verified Date | 2026-12-27 |
 | Node.js Version | v26.12.0 |
 | pnpm Version | v12.5.1 |

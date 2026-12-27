@@ -2,6 +2,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
 import { useAppStore } from '../../stores/use-app-store';
 import { DeepgramSection } from './DeepgramSection';
+import { GeminiSection } from './GeminiSection';
 import { GlobalShortcutSection } from './GlobalShortcutSection';
 import { MicrophoneSection } from './MicrophoneSection';
 import { OfflineWhisperSection } from './OfflineWhisperSection';
@@ -74,6 +75,8 @@ export function SettingsPage() {
       <OfflineWhisperSection />
 
       <TextInsertionSection />
+
+      <GeminiSection />
 
       <Card title="General Preferences">
         <p className="card-body">

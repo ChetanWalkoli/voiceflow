@@ -165,13 +165,37 @@ export class TextInsertionManager {
     return this.insertChain.then(() => resultPromise);
   }
 
-  async insertText(text: string): Promise<TextInsertionResult> {
+  /**
+   * Inserts explicitly user-approved text (e.g., from AI Writing preview)
+   * using the existing target validation, clipboard snapshot/restore, and
+   * UIPI-safe paste pipeline. Bypasses `autoInsertEnabled` because the user
+   * explicitly clicked the insert button.
+   */
+  async insertApprovedText(rawText: string): Promise<TextInsertionResult> {
+    const trimmed = rawText.trim();
+    if (!trimmed) {
+      return { ok: false, status: this.getStatus(), errorCode: 'empty-text' };
+    }
+
+    let resultPromise!: Promise<TextInsertionResult>;
+    const run = async () => {
+      resultPromise = this.insertText(trimmed, true);
+      await resultPromise;
+    };
+    this.insertChain = this.insertChain.then(run, run);
+    return this.insertChain.then(() => resultPromise);
+  }
+
+  async insertText(
+    text: string,
+    bypassAutoInsertCheck = false,
+  ): Promise<TextInsertionResult> {
     if (this.disposed) {
       return { ok: false, status: this.getStatus(), errorCode: 'disabled' };
     }
 
     const settings = this.getSettings();
-    if (!settings.autoInsertEnabled) {
+    if (!bypassAutoInsertCheck && !settings.autoInsertEnabled) {
       this.setState('disabled', null);
       return { ok: false, status: this.getStatus(), errorCode: 'disabled' };
     }

@@ -31,8 +31,10 @@ export {
 } from './history.js';
 
 export {
+  InsertApprovedTextRequestSchema,
   InsertionStateSchema,
   TargetWindowInfoSchema,
+  TextInsertionResultSchema,
   TextInsertionStatusSchema,
 } from './insertion.js';
 
@@ -62,6 +64,30 @@ export {
   WhisperModelRequestSchema,
   WhisperRuntimeStatusSchema,
 } from './whisper.js';
+
+export {
+  GeminiApiKeyInputSchema,
+  GeminiCredentialStatusSchema,
+  GeminiModelDescriptorSchema,
+  GeminiModelIdSchema,
+  GeminiValidateRequestSchema,
+  GeminiValidateResultSchema,
+  WritingCancelRequestSchema,
+  WritingCancelResultSchema,
+  WritingCompletionStatusSchema,
+  WritingErrorCodeSchema,
+  WritingErrorInfoSchema,
+  WritingExecuteEnvelopeSchema,
+  WritingOperationSchema,
+  WritingRequestSchema,
+  WritingResultSchema,
+  WritingRewriteStyleSchema,
+  WritingSummaryStyleSchema,
+  WritingTargetLanguageSchema,
+  WritingToneSchema,
+  type ValidatedWritingRequest,
+  type ValidatedWritingResult,
+} from './writing.js';
 
 export {
   ApiKeyInputSchema,

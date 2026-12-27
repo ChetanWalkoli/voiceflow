@@ -6,6 +6,13 @@ export interface RouteMeta {
 }
 
 export function getRouteMeta(route: AppRoute): RouteMeta {
+  if (route === 'writing') {
+    return {
+      title: 'AI Writing',
+      description: 'Improve, rewrite, translate, summarize, or expand text with Gemini.',
+    };
+  }
+
   if (route === 'history') {
     return {
       title: 'Transcription History',

@@ -24,6 +24,9 @@ import { SpeechSessionManager } from '../services/speech/speech-session-manager.
 import { WhisperLocalProvider } from '../services/speech/whisper/whisper-local-provider.js';
 import { WhisperModelManager } from '../services/speech/whisper/whisper-model-manager.js';
 import { WhisperProcessManager } from '../services/speech/whisper/whisper-process-manager.js';
+import { GeminiCredentialManager } from '../services/writing/gemini-credential-manager.js';
+import { GeminiProvider } from '../services/writing/gemini-provider.js';
+import { WritingIntelligenceService } from '../services/writing/writing-intelligence-service.js';
 import { ShortcutManager } from '../shortcuts/shortcut-manager.js';
 import { TrayManager } from '../tray/tray-manager.js';
 import { FloatingWidgetManager } from '../windows/floating-widget-manager.js';
@@ -200,6 +203,12 @@ export class AppLifecycle {
     });
 
     const credentialManager = new CredentialManager();
+    const geminiCredentialManager = new GeminiCredentialManager();
+    const geminiProvider = new GeminiProvider();
+    const writingService = new WritingIntelligenceService({
+      credentialManager: geminiCredentialManager,
+      provider: geminiProvider,
+    });
     const whisperModelManager = new WhisperModelManager({
       onProgress: (progress) => {
         this.deps.windowManager.notifyWhisperProgress?.(progress);
@@ -305,6 +314,9 @@ export class AppLifecycle {
       insertionManager,
       historyService,
       whisperModelManager,
+      geminiCredentialManager,
+      geminiProvider,
+      writingService,
       onOpenMainWindow: () => {
         this.deps.windowManager.focusOrCreateMainWindow();
       },
@@ -392,6 +404,9 @@ export class AppLifecycle {
     this.deps.cleanupManager.register('whisper-runtime', () => {
       whisperProcessManager.dispose();
       whisperModelManager.dispose();
+    });
+    this.deps.cleanupManager.register('writing-intelligence', () => {
+      writingService.dispose();
     });
     this.deps.cleanupManager.register('text-insertion', () => {
       insertionManager.dispose();

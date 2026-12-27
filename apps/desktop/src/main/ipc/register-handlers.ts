@@ -7,6 +7,9 @@ import type { ShortcutManager } from '../shortcuts/shortcut-manager.js';
 import type { CredentialManager } from '../services/speech/credential-manager.js';
 import type { SpeechSessionManager } from '../services/speech/speech-session-manager.js';
 import type { WhisperModelManager } from '../services/speech/whisper/whisper-model-manager.js';
+import type { GeminiCredentialManager } from '../services/writing/gemini-credential-manager.js';
+import type { GeminiProvider } from '../services/writing/gemini-provider.js';
+import type { WritingIntelligenceService } from '../services/writing/writing-intelligence-service.js';
 import type { FloatingWidgetManager } from '../windows/floating-widget-manager.js';
 import { logger } from '../services/logger.js';
 import { getAppInfo, getAppStatus, handlePing } from './app-handlers.js';
@@ -17,6 +20,7 @@ import { createShortcutsIpcHandlers } from './shortcuts-handlers.js';
 import { createSpeechIpcHandlers } from './speech-handlers.js';
 import { createWhisperIpcHandlers } from './whisper-handlers.js';
 import { createWidgetIpcHandlers } from './widget-handlers.js';
+import { createWritingIpcHandlers } from './writing-handlers.js';
 
 let handlersRegistered = false;
 
@@ -29,6 +33,9 @@ export interface RegisterIpcOptions {
   readonly insertionManager?: TextInsertionManager;
   readonly historyService?: TranscriptionHistoryService;
   readonly whisperModelManager?: WhisperModelManager;
+  readonly geminiCredentialManager?: GeminiCredentialManager;
+  readonly geminiProvider?: GeminiProvider;
+  readonly writingService?: WritingIntelligenceService;
   readonly onOpenMainWindow?: () => void;
   readonly onThemeChanged?: (theme: ThemeMode) => void;
 }
@@ -193,6 +200,10 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
     ipcMain.handle(IPC_CHANNELS.INSERTION_CLEAR_TARGET, () =>
       insertionHandlers.clearTarget(),
     );
+    ipcMain.handle(
+      IPC_CHANNELS.INSERTION_INSERT_APPROVED_TEXT,
+      (_event, rawRequest: unknown) => insertionHandlers.insertApprovedText(rawRequest),
+    );
   }
 
   if (options.historyService) {
@@ -252,6 +263,39 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
     );
   }
 
+  if (
+    options.geminiCredentialManager &&
+    options.geminiProvider &&
+    options.writingService
+  ) {
+    const writingHandlers = createWritingIpcHandlers(
+      options.geminiCredentialManager,
+      options.geminiProvider,
+      options.writingService,
+    );
+
+    ipcMain.handle(IPC_CHANNELS.WRITING_GET_CREDENTIAL_STATUS, () =>
+      writingHandlers.getCredentialStatus(),
+    );
+    ipcMain.handle(IPC_CHANNELS.WRITING_SAVE_API_KEY, (_event, rawKey: unknown) =>
+      writingHandlers.saveApiKey(rawKey),
+    );
+    ipcMain.handle(
+      IPC_CHANNELS.WRITING_VALIDATE_API_KEY,
+      (_event, rawRequest: unknown) => writingHandlers.validateApiKey(rawRequest),
+    );
+    ipcMain.handle(IPC_CHANNELS.WRITING_REMOVE_API_KEY, () =>
+      writingHandlers.removeApiKey(),
+    );
+    ipcMain.handle(IPC_CHANNELS.WRITING_GET_MODELS, () => writingHandlers.getModels());
+    ipcMain.handle(IPC_CHANNELS.WRITING_EXECUTE, (_event, rawRequest: unknown) =>
+      writingHandlers.execute(rawRequest),
+    );
+    ipcMain.handle(IPC_CHANNELS.WRITING_CANCEL, (_event, rawRequest: unknown) =>
+      writingHandlers.cancel(rawRequest),
+    );
+  }
+
   handlersRegistered = true;
   logger.info('Allowlisted IPC handlers registered');
 }
@@ -280,6 +324,7 @@ export function unregisterIpcHandlers(): void {
   ipcMain.removeHandler(IPC_CHANNELS.INSERTION_GET_STATUS);
   ipcMain.removeHandler(IPC_CHANNELS.INSERTION_CAPTURE_TARGET);
   ipcMain.removeHandler(IPC_CHANNELS.INSERTION_CLEAR_TARGET);
+  ipcMain.removeHandler(IPC_CHANNELS.INSERTION_INSERT_APPROVED_TEXT);
   ipcMain.removeHandler(IPC_CHANNELS.HISTORY_GET_PAGE);
   ipcMain.removeHandler(IPC_CHANNELS.HISTORY_SEARCH);
   ipcMain.removeHandler(IPC_CHANNELS.HISTORY_GET_BY_ID);
@@ -288,5 +333,12 @@ export function unregisterIpcHandlers(): void {
   ipcMain.removeHandler(IPC_CHANNELS.WHISPER_DOWNLOAD_MODEL);
   ipcMain.removeHandler(IPC_CHANNELS.WHISPER_CANCEL_DOWNLOAD);
   ipcMain.removeHandler(IPC_CHANNELS.WHISPER_DELETE_MODEL);
+  ipcMain.removeHandler(IPC_CHANNELS.WRITING_GET_CREDENTIAL_STATUS);
+  ipcMain.removeHandler(IPC_CHANNELS.WRITING_SAVE_API_KEY);
+  ipcMain.removeHandler(IPC_CHANNELS.WRITING_VALIDATE_API_KEY);
+  ipcMain.removeHandler(IPC_CHANNELS.WRITING_REMOVE_API_KEY);
+  ipcMain.removeHandler(IPC_CHANNELS.WRITING_GET_MODELS);
+  ipcMain.removeHandler(IPC_CHANNELS.WRITING_EXECUTE);
+  ipcMain.removeHandler(IPC_CHANNELS.WRITING_CANCEL);
   handlersRegistered = false;
 }

@@ -77,3 +77,20 @@ export type {
   WhisperModelInfo,
   WhisperRuntimeStatus,
 } from './whisper.js';
+
+export {
+  WRITING_LIMITS,
+  type GeminiCredentialStatus,
+  type GeminiModelDescriptor,
+  type GeminiModelId,
+  type WritingCompletionStatus,
+  type WritingErrorCode,
+  type WritingErrorInfo,
+  type WritingOperation,
+  type WritingRequest,
+  type WritingResult,
+  type WritingRewriteStyle,
+  type WritingSummaryStyle,
+  type WritingTargetLanguage,
+  type WritingTone,
+} from './writing.js';

@@ -15,6 +15,8 @@ import {
   type VoiceflowApi,
   type WhisperDownloadProgress,
   type WhisperModelId,
+  type GeminiModelId,
+  type WritingRequest,
 } from '@voiceflow/shared-types';
 import {
   ApiKeyInputSchema,
@@ -46,6 +48,17 @@ import {
   WhisperDownloadProgressSchema,
   WhisperModelRequestSchema,
   WhisperRuntimeStatusSchema,
+  GeminiApiKeyInputSchema,
+  GeminiCredentialStatusSchema,
+  GeminiModelDescriptorSchema,
+  GeminiValidateRequestSchema,
+  GeminiValidateResultSchema,
+  InsertApprovedTextRequestSchema,
+  TextInsertionResultSchema,
+  WritingCancelRequestSchema,
+  WritingCancelResultSchema,
+  WritingExecuteEnvelopeSchema,
+  WritingResultSchema,
 } from '@voiceflow/shared-schemas';
 
 const voiceflowApi: VoiceflowApi = {
@@ -223,6 +236,14 @@ const voiceflowApi: VoiceflowApi = {
       );
       return TextInsertionStatusSchema.parse(result);
     },
+    insertApprovedText: async (request: { readonly text: string }) => {
+      const validated = InsertApprovedTextRequestSchema.parse(request);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.INSERTION_INSERT_APPROVED_TEXT,
+        validated,
+      );
+      return TextInsertionResultSchema.parse(result);
+    },
     onStatusChanged: (listener: (status: TextInsertionStatus) => void) => {
       const handler = (_event: IpcRendererEvent, rawStatus: unknown) => {
         const parsed = TextInsertionStatusSchema.safeParse(rawStatus);
@@ -318,6 +339,65 @@ const voiceflowApi: VoiceflowApi = {
       return () => {
         ipcRenderer.removeListener(IPC_CHANNELS.WHISPER_DOWNLOAD_PROGRESS_EVENT, handler);
       };
+    },
+  },
+  writing: {
+    getCredentialStatus: async () => {
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.WRITING_GET_CREDENTIAL_STATUS,
+      );
+      return GeminiCredentialStatusSchema.parse(result);
+    },
+    saveApiKey: async (apiKey: string) => {
+      const validated = GeminiApiKeyInputSchema.parse(apiKey);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.WRITING_SAVE_API_KEY,
+        validated,
+      );
+      return GeminiCredentialStatusSchema.parse(result);
+    },
+    validateApiKey: async (request?: { readonly modelId?: GeminiModelId }) => {
+      const validated =
+        request === undefined
+          ? {}
+          : GeminiValidateRequestSchema.parse(request);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.WRITING_VALIDATE_API_KEY,
+        validated,
+      );
+      return GeminiValidateResultSchema.parse(result);
+    },
+    removeApiKey: async () => {
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.WRITING_REMOVE_API_KEY,
+      );
+      return GeminiCredentialStatusSchema.parse(result);
+    },
+    getModels: async () => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.WRITING_GET_MODELS);
+      return GeminiModelDescriptorSchema.array().parse(result);
+    },
+    execute: async (request: {
+      readonly requestId?: string;
+      readonly payload: WritingRequest;
+    }) => {
+      const validated = WritingExecuteEnvelopeSchema.parse(request);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.WRITING_EXECUTE,
+        validated,
+      );
+      return WritingResultSchema.parse(result);
+    },
+    cancel: async (request?: { readonly requestId?: string }) => {
+      const validated =
+        request === undefined
+          ? {}
+          : WritingCancelRequestSchema.parse(request);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.WRITING_CANCEL,
+        validated,
+      );
+      return WritingCancelResultSchema.parse(result);
     },
   },
 };

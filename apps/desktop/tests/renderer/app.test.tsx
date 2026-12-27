@@ -176,6 +176,11 @@ function installMockBridge() {
         }),
         captureTarget: vi.fn(),
         clearTarget: vi.fn(),
+        insertApprovedText: vi.fn().mockResolvedValue({
+          ok: false,
+          status: { state: 'idle', target: null, lastSentAt: null, error: null },
+          errorCode: 'no-target',
+        }),
         onStatusChanged: vi.fn(() => () => undefined),
       },
       history: {
@@ -208,6 +213,19 @@ function installMockBridge() {
         cancelDownload: vi.fn(),
         deleteModel: vi.fn(),
         onDownloadProgress: vi.fn(() => () => undefined),
+      },
+      writing: {
+        getCredentialStatus: vi.fn().mockResolvedValue({
+          configured: false,
+          encryptionAvailable: true,
+          decryptable: false,
+        }),
+        saveApiKey: vi.fn(),
+        validateApiKey: vi.fn(),
+        removeApiKey: vi.fn(),
+        getModels: vi.fn().mockResolvedValue([]),
+        execute: vi.fn(),
+        cancel: vi.fn(),
       },
     };
 

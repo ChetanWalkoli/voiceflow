@@ -6,12 +6,20 @@ import type {
   TranscriptionHistoryQuery,
   TranscriptionHistorySearchQuery,
 } from './history.js';
-import type { TextInsertionStatus } from './insertion.js';
+import type { TextInsertionResult, TextInsertionStatus } from './insertion.js';
 import type {
   WhisperDownloadProgress,
   WhisperModelId,
   WhisperRuntimeStatus,
 } from './whisper.js';
+import type {
+  GeminiCredentialStatus,
+  GeminiModelDescriptor,
+  GeminiModelId,
+  WritingErrorInfo,
+  WritingRequest,
+  WritingResult,
+} from './writing.js';
 import type { AppSettings, ThemeMode, UpdateAppSettingsRequest } from './settings.js';
 import type {
   ShortcutStatus,
@@ -55,6 +63,7 @@ export const IPC_CHANNELS = {
   INSERTION_GET_STATUS: 'insertion:get-status',
   INSERTION_CAPTURE_TARGET: 'insertion:capture-target',
   INSERTION_CLEAR_TARGET: 'insertion:clear-target',
+  INSERTION_INSERT_APPROVED_TEXT: 'insertion:insert-approved-text',
   INSERTION_STATUS_EVENT: 'insertion:status-event',
   HISTORY_GET_PAGE: 'history:get-page',
   HISTORY_SEARCH: 'history:search',
@@ -66,6 +75,13 @@ export const IPC_CHANNELS = {
   WHISPER_CANCEL_DOWNLOAD: 'whisper:cancel-download',
   WHISPER_DELETE_MODEL: 'whisper:delete-model',
   WHISPER_DOWNLOAD_PROGRESS_EVENT: 'whisper:download-progress-event',
+  WRITING_GET_CREDENTIAL_STATUS: 'writing:get-credential-status',
+  WRITING_SAVE_API_KEY: 'writing:save-api-key',
+  WRITING_VALIDATE_API_KEY: 'writing:validate-api-key',
+  WRITING_REMOVE_API_KEY: 'writing:remove-api-key',
+  WRITING_GET_MODELS: 'writing:get-models',
+  WRITING_EXECUTE: 'writing:execute',
+  WRITING_CANCEL: 'writing:cancel',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -137,6 +153,7 @@ export interface VoiceflowApi {
     getStatus: () => Promise<TextInsertionStatus>;
     captureTarget: () => Promise<TextInsertionStatus>;
     clearTarget: () => Promise<TextInsertionStatus>;
+    insertApprovedText: (request: { readonly text: string }) => Promise<TextInsertionResult>;
     onStatusChanged: (listener: (status: TextInsertionStatus) => void) => () => void;
   };
   readonly history: {
@@ -154,5 +171,22 @@ export interface VoiceflowApi {
     cancelDownload: (request: { readonly modelId: WhisperModelId }) => Promise<void>;
     deleteModel: (request: { readonly modelId: WhisperModelId }) => Promise<WhisperRuntimeStatus>;
     onDownloadProgress: (listener: (progress: WhisperDownloadProgress) => void) => () => void;
+  };
+  readonly writing: {
+    getCredentialStatus: () => Promise<GeminiCredentialStatus>;
+    saveApiKey: (apiKey: string) => Promise<GeminiCredentialStatus>;
+    validateApiKey: (request?: { readonly modelId?: GeminiModelId }) => Promise<{
+      readonly ok: boolean;
+      readonly error: WritingErrorInfo | null;
+    }>;
+    removeApiKey: () => Promise<GeminiCredentialStatus>;
+    getModels: () => Promise<readonly GeminiModelDescriptor[]>;
+    execute: (request: {
+      readonly requestId?: string;
+      readonly payload: WritingRequest;
+    }) => Promise<WritingResult>;
+    cancel: (request?: { readonly requestId?: string }) => Promise<{
+      readonly cancelled: boolean;
+    }>;
   };
 }

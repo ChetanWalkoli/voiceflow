@@ -79,6 +79,22 @@
 - `WhisperModelManager`: GGML magic header & size validation, streaming download progress, deletion, failure cleanup.
 - `WhisperProcessManager`: spawns `whisper-cli.exe` with `shell: false`, validated args, duplicate process prevention, non-zero exit handling, dispose kill.
 
+### Feature 11.1 (Gemini Foundation)
+- `packages/shared-schemas/tests/writing.test.ts`: validates all 6 writing operations, rejects empty/whitespace/oversized inputs, invalid tones/languages/models, missing required options, and unknown fields.
+- `gemini-models.test.ts`: verifies curated allowlist (`gemini-3.5-flash-lite`, `gemini-3.6-flash`), valid default, and strict rejection of unknown model IDs.
+- `gemini-credential-manager.test.ts`: save/read/replace/remove (including idempotent removal), refuses plaintext when encryption unavailable, encryption/decryption failure handling, corrupted/empty file detection, filesystem errors, and zero key leakage.
+
+### Feature 11.2 & 11.3 (Gemini Provider & Writing Service)
+- `gemini-provider.test.ts`: verifies `@google/genai` call contract (omitting deprecated sampling params), error sanitization (401/403/404/429/network), abort, timeout, empty output, and zero key/prompt leakage.
+- `writing-operation-registry.test.ts`: verifies all 6 operations registered once with no duplicates or unknown IDs.
+- `writing-prompt-builder.test.ts`: verifies instruction selection for all 6 ops, English/Hindi/Hinglish handling, delimiter escaping for prompt-injection attempts, and invalid input rejection.
+- `writing-response-validator.test.ts`: validates English/Hindi/multiline output and rejects missing/non-string/empty/whitespace/oversized outputs.
+- `writing-intelligence-service.test.ts`: end-to-end mocked execution, missing/decrypt-failed credentials, invalid schema, single-request concurrency lock (`WRITING_BUSY`), cancel lifecycle, error propagation, and zero sensitive logging.
+
+### Feature 11.4–11.10 (IPC, Settings, AI Writing Workspace, History & Insertion)
+- `writing-ipc.test.ts`: validates credential status/save/validate/remove, curated model list, strict request execution & cancellation, invalid model rejection, and zero key leakage.
+- `writing-page.test.tsx`: operation switching, conditional tone options, execute + preview + explicit `insertApprovedText`, and missing-credential banner with disabled button.
+
 > Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 
 ## 3. Acceptance Criteria Rules

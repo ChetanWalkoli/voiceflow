@@ -8,6 +8,7 @@ import {
 import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
 import { getVoiceflowApi } from '../../lib/ipc-client';
+import { useAppStore } from '../../stores/use-app-store';
 
 const SEARCH_DEBOUNCE_MS = 250;
 
@@ -39,6 +40,7 @@ function shortSessionLabel(sessionId: string): string {
 }
 
 export function HistoryPage() {
+  const openWritingWithText = useAppStore((state) => state.openWritingWithText);
   const [searchInput, setSearchInput] = useState('');
   const [activeQuery, setActiveQuery] = useState('');
   const [page, setPage] = useState<number>(HISTORY_DEFAULTS.page);
@@ -293,6 +295,13 @@ export function HistoryPage() {
             onClick={() => void handleCopy(selectedDetail.text)}
           >
             {copySuccess ? 'Copied' : 'Copy transcript'}
+          </button>
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={() => openWritingWithText(selectedDetail.text)}
+          >
+            Improve with AI
           </button>
           {pendingDeleteId === selectedDetail.id ? (
             <>
