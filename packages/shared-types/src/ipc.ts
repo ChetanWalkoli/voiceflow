@@ -1,3 +1,13 @@
+import type {
+  CreateDictionaryEntryInput,
+  DictionaryDeleteResult,
+  DictionaryEntry,
+  DictionaryImportResult,
+  DictionaryListQuery,
+  DictionaryPage,
+  DictionaryStats,
+  UpdateDictionaryEntryInput,
+} from './dictionary.js';
 import type { FloatingWidgetStatus } from './floating-widget.js';
 import type {
   DeleteTranscriptionResult,
@@ -82,6 +92,14 @@ export const IPC_CHANNELS = {
   WRITING_GET_MODELS: 'writing:get-models',
   WRITING_EXECUTE: 'writing:execute',
   WRITING_CANCEL: 'writing:cancel',
+  DICTIONARY_LIST: 'dictionary:list',
+  DICTIONARY_GET: 'dictionary:get',
+  DICTIONARY_ADD: 'dictionary:add',
+  DICTIONARY_UPDATE: 'dictionary:update',
+  DICTIONARY_DELETE: 'dictionary:delete',
+  DICTIONARY_GET_STATS: 'dictionary:get-stats',
+  DICTIONARY_EXPORT: 'dictionary:export',
+  DICTIONARY_IMPORT: 'dictionary:import',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -188,5 +206,15 @@ export interface VoiceflowApi {
     cancel: (request?: { readonly requestId?: string }) => Promise<{
       readonly cancelled: boolean;
     }>;
+  };
+  readonly dictionary: {
+    list: (query?: DictionaryListQuery) => Promise<DictionaryPage>;
+    get: (request: { readonly id: string }) => Promise<DictionaryEntry | null>;
+    add: (input: CreateDictionaryEntryInput) => Promise<DictionaryEntry>;
+    update: (input: UpdateDictionaryEntryInput) => Promise<DictionaryEntry>;
+    delete: (request: { readonly id: string }) => Promise<DictionaryDeleteResult>;
+    getStats: () => Promise<DictionaryStats>;
+    exportToFile: () => Promise<{ readonly ok: boolean; readonly cancelled: boolean; readonly error: string | null }>;
+    importFromFile: () => Promise<DictionaryImportResult>;
   };
 }

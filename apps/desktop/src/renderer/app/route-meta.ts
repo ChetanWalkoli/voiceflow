@@ -20,6 +20,13 @@ export function getRouteMeta(route: AppRoute): RouteMeta {
     };
   }
 
+  if (route === 'dictionary') {
+    return {
+      title: 'Personal Dictionary',
+      description: 'Manage custom terms, aliases, and preferred spellings.',
+    };
+  }
+
   if (route === 'settings') {
     return {
       title: 'Settings',

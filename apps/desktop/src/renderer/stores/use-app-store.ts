@@ -48,9 +48,12 @@ interface AppState {
   statusError: string | null;
   isLoadingStatus: boolean;
   writingDraftText: string;
+  dictionaryDraftTerm: string;
   setRoute: (route: AppRoute) => void;
   openWritingWithText: (text: string) => void;
   clearWritingDraft: () => void;
+  openDictionaryWithTerm: (term: string) => void;
+  clearDictionaryDraft: () => void;
   setTheme: (theme: ThemeMode) => Promise<void>;
   toggleTheme: () => Promise<void>;
   loadSettings: () => Promise<void>;
@@ -78,12 +81,18 @@ export const useAppStore = create<AppState>((set, get) => ({
   statusError: null,
   isLoadingStatus: false,
   writingDraftText: '',
+  dictionaryDraftTerm: '',
 
   setRoute: (route) => set({ route }),
 
   openWritingWithText: (text) => set({ route: 'writing', writingDraftText: text }),
 
   clearWritingDraft: () => set({ writingDraftText: '' }),
+
+  openDictionaryWithTerm: (term) =>
+    set({ route: 'dictionary', dictionaryDraftTerm: term }),
+
+  clearDictionaryDraft: () => set({ dictionaryDraftTerm: '' }),
 
   setTheme: async (theme) => {
     await get().updateSettings({ theme });
@@ -165,6 +174,12 @@ export const useAppStore = create<AppState>((set, get) => ({
           speechLanguage: partial.speechLanguage ?? current.speechLanguage,
           speechProvider: partial.speechProvider ?? current.speechProvider,
           whisperModelId: partial.whisperModelId ?? current.whisperModelId,
+          useDictionaryForDeepgram:
+            partial.useDictionaryForDeepgram ?? current.useDictionaryForDeepgram,
+          useDictionaryForWhisper:
+            partial.useDictionaryForWhisper ?? current.useDictionaryForWhisper,
+          useDictionaryForGemini:
+            partial.useDictionaryForGemini ?? current.useDictionaryForGemini,
           autoInsertEnabled: partial.autoInsertEnabled ?? current.autoInsertEnabled,
           lockTargetWindow: partial.lockTargetWindow ?? current.lockTargetWindow,
           restoreClipboardAfterInsert:

@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Current Phase | Feature 11 — Gemini AI Writing Intelligence (Phases 11.1–11.10) |
-| Status | Completed (Pending Manual Windows & Live API Smoke Testing & Git Approval) |
+| Current Phase | Feature 12 — Personal Dictionary & Vocabulary Intelligence |
+| Status | Completed (Pending Manual Windows Testing & Git Approval) |
 | Last Verified Date | 2026-12-27 |
 | Node.js Version | v26.12.0 |
 | pnpm Version | v12.5.1 |

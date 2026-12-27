@@ -41,6 +41,7 @@ function shortSessionLabel(sessionId: string): string {
 
 export function HistoryPage() {
   const openWritingWithText = useAppStore((state) => state.openWritingWithText);
+  const openDictionaryWithTerm = useAppStore((state) => state.openDictionaryWithTerm);
   const [searchInput, setSearchInput] = useState('');
   const [activeQuery, setActiveQuery] = useState('');
   const [page, setPage] = useState<number>(HISTORY_DEFAULTS.page);
@@ -302,6 +303,16 @@ export function HistoryPage() {
             onClick={() => openWritingWithText(selectedDetail.text)}
           >
             Improve with AI
+          </button>
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={() => {
+              const selected = window.getSelection()?.toString().trim() ?? '';
+              openDictionaryWithTerm(selected || selectedDetail.text.slice(0, 100));
+            }}
+          >
+            Add to Dictionary
           </button>
           {pendingDeleteId === selectedDetail.id ? (
             <>

@@ -19,6 +19,8 @@ import {
 import { applyMediaPermissionPolicy } from '../security/media-permissions.js';
 import { applyContentSecurityPolicy } from '../security/web-security.js';
 import { logger } from '../services/logger.js';
+import { DictionaryRepository } from '../services/dictionary/dictionary-repository.js';
+import { DictionaryService } from '../services/dictionary/dictionary-service.js';
 import { CredentialManager } from '../services/speech/credential-manager.js';
 import { SpeechSessionManager } from '../services/speech/speech-session-manager.js';
 import { WhisperLocalProvider } from '../services/speech/whisper/whisper-local-provider.js';
@@ -203,11 +205,23 @@ export class AppLifecycle {
     });
 
     const credentialManager = new CredentialManager();
+    const dictionaryRepository = new DictionaryRepository(db);
+    const dictionaryService = new DictionaryService(dictionaryRepository);
     const geminiCredentialManager = new GeminiCredentialManager();
     const geminiProvider = new GeminiProvider();
     const writingService = new WritingIntelligenceService({
       credentialManager: geminiCredentialManager,
       provider: geminiProvider,
+      getDictionaryBlock: () => {
+        try {
+          if (!settingsRepository.get('useDictionaryForGemini')) {
+            return '';
+          }
+          return dictionaryService.getGeminiTerminologyBlock();
+        } catch {
+          return '';
+        }
+      },
     });
     const whisperModelManager = new WhisperModelManager({
       onProgress: (progress) => {
@@ -242,6 +256,26 @@ export class AppLifecycle {
           return settingsRepository.get('speechLanguage');
         } catch {
           return 'en';
+        }
+      },
+      getDeepgramKeyterms: () => {
+        try {
+          if (!settingsRepository.get('useDictionaryForDeepgram')) {
+            return [];
+          }
+          return dictionaryService.getDeepgramKeyterms();
+        } catch {
+          return [];
+        }
+      },
+      getWhisperPrompt: () => {
+        try {
+          if (!settingsRepository.get('useDictionaryForWhisper')) {
+            return '';
+          }
+          return dictionaryService.getWhisperPrompt();
+        } catch {
+          return '';
         }
       },
     });
@@ -317,6 +351,7 @@ export class AppLifecycle {
       geminiCredentialManager,
       geminiProvider,
       writingService,
+      dictionaryService,
       onOpenMainWindow: () => {
         this.deps.windowManager.focusOrCreateMainWindow();
       },

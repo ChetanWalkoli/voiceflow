@@ -146,6 +146,34 @@ describe('FloatingWidget UI', () => {
         execute: vi.fn(),
         cancel: vi.fn(),
       },
+      dictionary: {
+        list: vi.fn().mockResolvedValue({
+          items: [],
+          total: 0,
+          page: 1,
+          pageSize: 25,
+          totalPages: 0,
+        }),
+        get: vi.fn(),
+        add: vi.fn(),
+        update: vi.fn(),
+        delete: vi.fn(),
+        getStats: vi.fn().mockResolvedValue({
+          total: 0,
+          enabled: 0,
+          disabled: 0,
+          byCategory: {
+            personal: 0,
+            technical: 0,
+            abbreviation: 0,
+            organization: 0,
+            product: 0,
+            custom: 0,
+          },
+        }),
+        exportToFile: vi.fn(),
+        importFromFile: vi.fn(),
+      },
     };
 
     Object.defineProperty(window, 'voiceflow', {

@@ -18,6 +18,21 @@ export {
 } from './floating-widget.js';
 
 export {
+  CreateDictionaryEntrySchema,
+  DictionaryCategorySchema,
+  DictionaryDeleteResultSchema,
+  DictionaryEntrySchema,
+  DictionaryExportPayloadSchema,
+  DictionaryIdRequestSchema,
+  DictionaryIdSchema,
+  DictionaryImportResultSchema,
+  DictionaryListQuerySchema,
+  DictionaryPageSchema,
+  DictionaryStatsSchema,
+  UpdateDictionaryEntrySchema,
+} from './dictionary.js';
+
+export {
   DeleteTranscriptionResultSchema,
   HistoryPageNumberSchema,
   HistoryPageSizeSchema,

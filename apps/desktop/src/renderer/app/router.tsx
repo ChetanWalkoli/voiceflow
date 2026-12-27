@@ -1,4 +1,5 @@
 import { DashboardPage } from '../features/dashboard';
+import { DictionaryPage } from '../features/dictionary';
 import { HistoryPage } from '../features/history';
 import { SettingsPage } from '../features/settings';
 import { WritingPage } from '../features/writing';
@@ -12,6 +13,8 @@ export function AppRouter() {
       return <WritingPage />;
     case 'history':
       return <HistoryPage />;
+    case 'dictionary':
+      return <DictionaryPage />;
     case 'settings':
       return <SettingsPage />;
     case 'dashboard':

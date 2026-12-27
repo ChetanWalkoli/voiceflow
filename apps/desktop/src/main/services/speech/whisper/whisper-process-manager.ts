@@ -7,6 +7,7 @@ export interface WhisperTranscribeOptions {
   readonly modelPath: string;
   readonly wavFilePath: string;
   readonly language: SpeechLanguage;
+  readonly prompt?: string;
   readonly timeoutMs?: number;
 }
 
@@ -67,6 +68,9 @@ export class WhisperProcessManager {
       '-nt', // no timestamps
       '-np', // no extra progress prints
     ];
+    if (options.prompt && options.prompt.trim().length > 0) {
+      args.push('--prompt', options.prompt.trim().slice(0, 200));
+    }
 
     const timeoutMs = options.timeoutMs ?? DEFAULT_TRANSCRIBE_TIMEOUT_MS;
 

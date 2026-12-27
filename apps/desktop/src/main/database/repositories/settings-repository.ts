@@ -60,6 +60,9 @@ function validateSettingValue<K extends SettingKey>(
     case 'minimizeToTray':
     case 'startMinimized':
     case 'activationShortcutEnabled':
+    case 'useDictionaryForDeepgram':
+    case 'useDictionaryForWhisper':
+    case 'useDictionaryForGemini':
     case 'autoInsertEnabled':
     case 'lockTargetWindow':
     case 'restoreClipboardAfterInsert':
@@ -102,6 +105,9 @@ export class SettingsRepository {
       speechLanguage: AppSettings['speechLanguage'];
       speechProvider: AppSettings['speechProvider'];
       whisperModelId: AppSettings['whisperModelId'];
+      useDictionaryForDeepgram: boolean;
+      useDictionaryForWhisper: boolean;
+      useDictionaryForGemini: boolean;
       autoInsertEnabled: boolean;
       lockTargetWindow: boolean;
       restoreClipboardAfterInsert: boolean;

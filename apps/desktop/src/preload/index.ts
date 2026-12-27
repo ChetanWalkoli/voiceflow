@@ -1,6 +1,8 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import {
   IPC_CHANNELS,
+  type CreateDictionaryEntryInput,
+  type DictionaryListQuery,
   type PingRequest,
   type SendAudioChunkRequest,
   type SpeechSessionStatus,
@@ -11,6 +13,7 @@ import {
   type TranscriptionHistorySearchQuery,
   type TranscriptSegment,
   type UpdateAppSettingsRequest,
+  type UpdateDictionaryEntryInput,
   type UpdateShortcutRequest,
   type VoiceflowApi,
   type WhisperDownloadProgress,
@@ -59,6 +62,15 @@ import {
   WritingCancelResultSchema,
   WritingExecuteEnvelopeSchema,
   WritingResultSchema,
+  CreateDictionaryEntrySchema,
+  DictionaryDeleteResultSchema,
+  DictionaryEntrySchema,
+  DictionaryIdRequestSchema,
+  DictionaryImportResultSchema,
+  DictionaryListQuerySchema,
+  DictionaryPageSchema,
+  DictionaryStatsSchema,
+  UpdateDictionaryEntrySchema,
 } from '@voiceflow/shared-schemas';
 
 const voiceflowApi: VoiceflowApi = {
@@ -398,6 +410,67 @@ const voiceflowApi: VoiceflowApi = {
         validated,
       );
       return WritingCancelResultSchema.parse(result);
+    },
+  },
+  dictionary: {
+    list: async (query?: DictionaryListQuery) => {
+      const validated =
+        query === undefined ? {} : DictionaryListQuerySchema.parse(query);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.DICTIONARY_LIST,
+        validated,
+      );
+      return DictionaryPageSchema.parse(result);
+    },
+    get: async (request: { readonly id: string }) => {
+      const validated = DictionaryIdRequestSchema.parse(request);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.DICTIONARY_GET,
+        validated,
+      );
+      return result === null ? null : DictionaryEntrySchema.parse(result);
+    },
+    add: async (input: CreateDictionaryEntryInput) => {
+      const validated = CreateDictionaryEntrySchema.parse(input);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.DICTIONARY_ADD,
+        validated,
+      );
+      return DictionaryEntrySchema.parse(result);
+    },
+    update: async (input: UpdateDictionaryEntryInput) => {
+      const validated = UpdateDictionaryEntrySchema.parse(input);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.DICTIONARY_UPDATE,
+        validated,
+      );
+      return DictionaryEntrySchema.parse(result);
+    },
+    delete: async (request: { readonly id: string }) => {
+      const validated = DictionaryIdRequestSchema.parse(request);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.DICTIONARY_DELETE,
+        validated,
+      );
+      return DictionaryDeleteResultSchema.parse(result);
+    },
+    getStats: async () => {
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.DICTIONARY_GET_STATS,
+      );
+      return DictionaryStatsSchema.parse(result);
+    },
+    exportToFile: async () => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.DICTIONARY_EXPORT);
+      return result as {
+        readonly ok: boolean;
+        readonly cancelled: boolean;
+        readonly error: string | null;
+      };
+    },
+    importFromFile: async () => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.DICTIONARY_IMPORT);
+      return DictionaryImportResultSchema.parse(result);
     },
   },
 };

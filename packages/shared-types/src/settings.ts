@@ -23,6 +23,9 @@ export interface AppSettings {
   readonly speechLanguage: SpeechLanguage;
   readonly speechProvider: SpeechProviderId;
   readonly whisperModelId: WhisperModelId;
+  readonly useDictionaryForDeepgram: boolean;
+  readonly useDictionaryForWhisper: boolean;
+  readonly useDictionaryForGemini: boolean;
   readonly autoInsertEnabled: boolean;
   readonly lockTargetWindow: boolean;
   readonly restoreClipboardAfterInsert: boolean;
@@ -43,6 +46,9 @@ export interface UpdateAppSettingsRequest {
   readonly speechLanguage?: SpeechLanguage | undefined;
   readonly speechProvider?: SpeechProviderId | undefined;
   readonly whisperModelId?: WhisperModelId | undefined;
+  readonly useDictionaryForDeepgram?: boolean | undefined;
+  readonly useDictionaryForWhisper?: boolean | undefined;
+  readonly useDictionaryForGemini?: boolean | undefined;
   readonly autoInsertEnabled?: boolean | undefined;
   readonly lockTargetWindow?: boolean | undefined;
   readonly restoreClipboardAfterInsert?: boolean | undefined;
@@ -62,6 +68,9 @@ export const DEFAULT_APP_SETTINGS: Omit<AppSettings, 'updatedAt'> = {
   speechLanguage: 'en',
   speechProvider: 'deepgram',
   whisperModelId: 'base',
+  useDictionaryForDeepgram: false,
+  useDictionaryForWhisper: true,
+  useDictionaryForGemini: false,
   autoInsertEnabled: true,
   lockTargetWindow: true,
   restoreClipboardAfterInsert: true,

@@ -32,6 +32,8 @@ export interface SpeechSessionManagerOptions {
   readonly whisperProvider?: SpeechProvider;
   readonly getDefaultLanguage: () => SpeechLanguage;
   readonly getActiveProvider?: () => SpeechProviderId;
+  readonly getDeepgramKeyterms?: () => readonly string[];
+  readonly getWhisperPrompt?: () => string;
   readonly onTranscript?: (segment: TranscriptSegment) => void;
   readonly onStatusChanged?: (status: SpeechSessionStatus) => void;
   readonly fetchImpl?: typeof fetch;
@@ -48,6 +50,8 @@ export class SpeechSessionManager {
   private readonly whisperProvider: SpeechProvider | undefined;
   private readonly getDefaultLanguage: () => SpeechLanguage;
   private readonly getActiveProvider: () => SpeechProviderId;
+  private readonly getDeepgramKeyterms: () => readonly string[];
+  private readonly getWhisperPrompt: () => string;
   private readonly fetchImpl: typeof fetch;
   private onTranscript: ((segment: TranscriptSegment) => void) | undefined;
   private onStatusChanged: ((status: SpeechSessionStatus) => void) | undefined;
@@ -67,6 +71,8 @@ export class SpeechSessionManager {
     this.whisperProvider = options.whisperProvider;
     this.getDefaultLanguage = options.getDefaultLanguage;
     this.getActiveProvider = options.getActiveProvider ?? (() => 'deepgram');
+    this.getDeepgramKeyterms = options.getDeepgramKeyterms ?? (() => []);
+    this.getWhisperPrompt = options.getWhisperPrompt ?? (() => '');
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.onTranscript = options.onTranscript;
     this.onStatusChanged = options.onStatusChanged;
@@ -154,9 +160,15 @@ export class SpeechSessionManager {
     this.setState('connecting', sessionId, language, null);
 
     try {
+      const vocabularyTerms =
+        providerId === 'deepgram' ? this.getDeepgramKeyterms() : undefined;
+      const vocabularyPrompt =
+        providerId === 'whisper-local' ? this.getWhisperPrompt() : undefined;
       const connection = await activeProvider!.connect({
         apiKey: apiKey ?? '',
         language,
+        ...(vocabularyTerms && vocabularyTerms.length > 0 ? { vocabularyTerms } : {}),
+        ...(vocabularyPrompt ? { vocabularyPrompt } : {}),
         callbacks: {
           onTranscript: (event) => {
             if (this.sessionId !== sessionId) {

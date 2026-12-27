@@ -88,4 +88,39 @@ describe('WhisperProcessManager', () => {
     mockProc.emit('close', null);
     await expect(promise).rejects.toThrow();
   });
+
+  it('passes verified --prompt argument with shell:false when vocabulary prompt is provided', async () => {
+    const mockProc = createMockChildProcess();
+    const spawnImpl = vi.fn(() => mockProc) as unknown as SpawnImpl;
+    const manager = new WhisperProcessManager(spawnImpl);
+
+    const promise = manager.transcribe({
+      binaryPath: 'whisper-cli.exe',
+      modelPath: 'base.bin',
+      wavFilePath: 'a.wav',
+      language: 'en',
+      prompt: 'Voiceflow, TypeScript, LangGraph',
+    });
+
+    expect(spawnImpl).toHaveBeenCalledWith(
+      'whisper-cli.exe',
+      [
+        '-m',
+        'base.bin',
+        '-f',
+        'a.wav',
+        '-l',
+        'en',
+        '-nt',
+        '-np',
+        '--prompt',
+        'Voiceflow, TypeScript, LangGraph',
+      ],
+      { shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
+    );
+
+    mockProc.stdout.emit('data', Buffer.from('Voiceflow TypeScript'));
+    mockProc.emit('close', 0);
+    await expect(promise).resolves.toBe('Voiceflow TypeScript');
+  });
 });

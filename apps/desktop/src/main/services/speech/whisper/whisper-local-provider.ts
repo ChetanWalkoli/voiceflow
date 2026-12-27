@@ -88,6 +88,7 @@ export class WhisperLocalProvider implements SpeechProvider {
             modelPath,
             wavFilePath: tempWavPath,
             language: options.language,
+            ...(options.vocabularyPrompt ? { prompt: options.vocabularyPrompt } : {}),
           });
 
           if (text) {

@@ -3,6 +3,7 @@ import { IPC_CHANNELS, type ThemeMode } from '@voiceflow/shared-types';
 import type { SettingsRepository } from '../database/repositories/settings-repository.js';
 import type { TranscriptionHistoryService } from '../history/transcription-history-service.js';
 import type { TextInsertionManager } from '../insertion/text-insertion-manager.js';
+import type { DictionaryService } from '../services/dictionary/dictionary-service.js';
 import type { ShortcutManager } from '../shortcuts/shortcut-manager.js';
 import type { CredentialManager } from '../services/speech/credential-manager.js';
 import type { SpeechSessionManager } from '../services/speech/speech-session-manager.js';
@@ -13,6 +14,7 @@ import type { WritingIntelligenceService } from '../services/writing/writing-int
 import type { FloatingWidgetManager } from '../windows/floating-widget-manager.js';
 import { logger } from '../services/logger.js';
 import { getAppInfo, getAppStatus, handlePing } from './app-handlers.js';
+import { createDictionaryIpcHandlers } from './dictionary-handlers.js';
 import { createHistoryIpcHandlers } from './history-handlers.js';
 import { createInsertionIpcHandlers } from './insertion-handlers.js';
 import { createSettingsIpcHandlers } from './settings-handlers.js';
@@ -36,6 +38,7 @@ export interface RegisterIpcOptions {
   readonly geminiCredentialManager?: GeminiCredentialManager;
   readonly geminiProvider?: GeminiProvider;
   readonly writingService?: WritingIntelligenceService;
+  readonly dictionaryService?: DictionaryService;
   readonly onOpenMainWindow?: () => void;
   readonly onThemeChanged?: (theme: ThemeMode) => void;
 }
@@ -296,6 +299,35 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
     );
   }
 
+  if (options.dictionaryService) {
+    const dictionaryHandlers = createDictionaryIpcHandlers(options.dictionaryService);
+
+    ipcMain.handle(IPC_CHANNELS.DICTIONARY_LIST, (_event, rawQuery: unknown) =>
+      dictionaryHandlers.list(rawQuery),
+    );
+    ipcMain.handle(IPC_CHANNELS.DICTIONARY_GET, (_event, rawRequest: unknown) =>
+      dictionaryHandlers.get(rawRequest),
+    );
+    ipcMain.handle(IPC_CHANNELS.DICTIONARY_ADD, (_event, rawInput: unknown) =>
+      dictionaryHandlers.add(rawInput),
+    );
+    ipcMain.handle(IPC_CHANNELS.DICTIONARY_UPDATE, (_event, rawInput: unknown) =>
+      dictionaryHandlers.update(rawInput),
+    );
+    ipcMain.handle(IPC_CHANNELS.DICTIONARY_DELETE, (_event, rawRequest: unknown) =>
+      dictionaryHandlers.delete(rawRequest),
+    );
+    ipcMain.handle(IPC_CHANNELS.DICTIONARY_GET_STATS, () =>
+      dictionaryHandlers.getStats(),
+    );
+    ipcMain.handle(IPC_CHANNELS.DICTIONARY_EXPORT, () =>
+      dictionaryHandlers.exportToFile(),
+    );
+    ipcMain.handle(IPC_CHANNELS.DICTIONARY_IMPORT, () =>
+      dictionaryHandlers.importFromFile(),
+    );
+  }
+
   handlersRegistered = true;
   logger.info('Allowlisted IPC handlers registered');
 }
@@ -340,5 +372,13 @@ export function unregisterIpcHandlers(): void {
   ipcMain.removeHandler(IPC_CHANNELS.WRITING_GET_MODELS);
   ipcMain.removeHandler(IPC_CHANNELS.WRITING_EXECUTE);
   ipcMain.removeHandler(IPC_CHANNELS.WRITING_CANCEL);
+  ipcMain.removeHandler(IPC_CHANNELS.DICTIONARY_LIST);
+  ipcMain.removeHandler(IPC_CHANNELS.DICTIONARY_GET);
+  ipcMain.removeHandler(IPC_CHANNELS.DICTIONARY_ADD);
+  ipcMain.removeHandler(IPC_CHANNELS.DICTIONARY_UPDATE);
+  ipcMain.removeHandler(IPC_CHANNELS.DICTIONARY_DELETE);
+  ipcMain.removeHandler(IPC_CHANNELS.DICTIONARY_GET_STATS);
+  ipcMain.removeHandler(IPC_CHANNELS.DICTIONARY_EXPORT);
+  ipcMain.removeHandler(IPC_CHANNELS.DICTIONARY_IMPORT);
   handlersRegistered = false;
 }

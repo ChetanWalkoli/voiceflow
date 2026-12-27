@@ -2,6 +2,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
 import { useAppStore } from '../../stores/use-app-store';
 import { DeepgramSection } from './DeepgramSection';
+import { DictionarySettingsSection } from './DictionarySettingsSection';
 import { GeminiSection } from './GeminiSection';
 import { GlobalShortcutSection } from './GlobalShortcutSection';
 import { MicrophoneSection } from './MicrophoneSection';
@@ -77,6 +78,8 @@ export function SettingsPage() {
       <TextInsertionSection />
 
       <GeminiSection />
+
+      <DictionarySettingsSection />
 
       <Card title="General Preferences">
         <p className="card-body">

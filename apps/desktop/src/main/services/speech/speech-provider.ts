@@ -18,6 +18,8 @@ export interface SpeechProviderCallbacks {
 export interface SpeechProviderConnectOptions {
   readonly apiKey: string;
   readonly language: SpeechLanguage;
+  readonly vocabularyTerms?: readonly string[];
+  readonly vocabularyPrompt?: string;
   readonly callbacks: SpeechProviderCallbacks;
 }
 

@@ -95,6 +95,12 @@
 - `writing-ipc.test.ts`: validates credential status/save/validate/remove, curated model list, strict request execution & cancellation, invalid model rejection, and zero key leakage.
 - `writing-page.test.tsx`: operation switching, conditional tone options, execute + preview + explicit `insertApprovedText`, and missing-credential banner with disabled button.
 
+### Feature 12 (Personal Dictionary & Vocabulary Intelligence)
+- `dictionary-repository.test.ts`: migration `009`, CRUD, normalized duplicate conflict, Unicode/Hindi/alias search, category/enabled filters, JSON import/export duplicate skipping & schema rejection.
+- `dictionary-context-builder.test.ts`: Deepgram `keyterm` query params, Whisper bounded `--prompt`, Gemini escaped `<untrusted_dictionary_terms>`, disabled entry exclusion.
+- `dictionary-ipc.test.ts`: strict Zod validation for CRUD and rejection of invalid categories/unknown fields.
+- `dictionary-page.test.tsx`: list rendering, Add Word flow, and inline confirmed deletion.
+
 > Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 
 ## 3. Acceptance Criteria Rules

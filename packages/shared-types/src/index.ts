@@ -15,6 +15,20 @@ export type {
   MicrophonePermissionState,
 } from './audio.js';
 
+export {
+  DICTIONARY_LIMITS,
+  type CreateDictionaryEntryInput,
+  type DictionaryCategory,
+  type DictionaryDeleteResult,
+  type DictionaryEntry,
+  type DictionaryExportPayload,
+  type DictionaryImportResult,
+  type DictionaryListQuery,
+  type DictionaryPage,
+  type DictionaryStats,
+  type UpdateDictionaryEntryInput,
+} from './dictionary.js';
+
 export type {
   FloatingWidgetState,
   FloatingWidgetStatus,

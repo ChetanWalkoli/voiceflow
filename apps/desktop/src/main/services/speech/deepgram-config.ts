@@ -17,7 +17,10 @@ export const DEEPGRAM_LIMITS = {
   finalizeTimeoutMs: 2500,
 } as const;
 
-export function buildDeepgramListenUrl(language: SpeechLanguage): string {
+export function buildDeepgramListenUrl(
+  language: SpeechLanguage,
+  keyterms?: readonly string[],
+): string {
   const url = new URL(DEEPGRAM_LISTEN_ENDPOINT);
   url.searchParams.set('model', DEEPGRAM_AUDIO_DEFAULTS.model);
   url.searchParams.set('encoding', DEEPGRAM_AUDIO_DEFAULTS.encoding);
@@ -29,6 +32,14 @@ export function buildDeepgramListenUrl(language: SpeechLanguage): string {
   url.searchParams.set('endpointing', String(DEEPGRAM_AUDIO_DEFAULTS.endpointingMs));
   url.searchParams.set('vad_events', 'true');
   url.searchParams.set('language', language);
+  if (keyterms && keyterms.length > 0) {
+    for (const term of keyterms.slice(0, 50)) {
+      const trimmed = term.trim();
+      if (trimmed) {
+        url.searchParams.append('keyterm', trimmed);
+      }
+    }
+  }
   return url.toString();
 }
 

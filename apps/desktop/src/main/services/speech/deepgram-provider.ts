@@ -46,7 +46,7 @@ export class DeepgramProvider implements SpeechProvider {
   async connect(
     options: SpeechProviderConnectOptions,
   ): Promise<SpeechProviderConnection> {
-    const url = buildDeepgramListenUrl(options.language);
+    const url = buildDeepgramListenUrl(options.language, options.vocabularyTerms);
     const headers = buildDeepgramAuthHeaders(options.apiKey);
 
     const socket = this.createSocket(url, { headers });
