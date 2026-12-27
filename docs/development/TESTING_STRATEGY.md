@@ -118,6 +118,11 @@
 ### Feature 15 (Application-Aware Writing Context)
 - `app-aware-writing.test.ts`: case-insensitive basename categorization, path/unknown rejection, own-PID exclusion, closed-window rejection, disabled toggle skips detection, provider failure fallback, manual override precedence, zero executable/PID/category leakage into Gemini prompt blocks.
 
+### Feature 16 (Voice Commands & Desktop Assistant Actions)
+- `voice-commands.test.ts`: Unicode/punctuation/whitespace normalization, duplicate ID & ambiguous alias detection, migration `013` idempotency, default-disabled guard, duplicate request rejection, unknown command refusal, spoken feedback toggle.
+- `speech-routing-isolation.test.ts`: 3-way routing isolation (`voice_typing`, `conversation`, `voice_command`), `voice_command` → `conversation` conflict rejection, safe `voice_command` → `voice_typing` handoff after release.
+- `floating-widget.test.tsx`: `Command` button disabled guard (no mic session started) and enabled `purpose: 'voice_command'` activation.
+
 > Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 
 ## 3. Acceptance Criteria Rules

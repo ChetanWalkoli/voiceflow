@@ -3,6 +3,9 @@ import {
   IPC_CHANNELS,
   type ConversationStreamEvent,
   type CreateConversationInput,
+  type ExecuteVoiceCommandRequest,
+  type UpdateVoiceCommandSettingsInput,
+  type VoiceCommandExecutionResult,
   type CreateDictionaryEntryInput,
   type CreateCustomContextInput,
   type DictionaryListQuery,
@@ -43,6 +46,9 @@ import {
   SendConversationMessageSchema,
   UpdateConversationSettingsSchema,
   DeepgramCredentialStatusSchema,
+  ExecuteVoiceCommandRequestSchema,
+  UpdateVoiceCommandSettingsSchema,
+  VoiceCommandSettingsSchema,
   DeleteTranscriptionResultSchema,
   FloatingWidgetStatusSchema,
   PingRequestSchema,
@@ -622,6 +628,36 @@ const voiceflowApi: VoiceflowApi = {
       ipcRenderer.on(IPC_CHANNELS.CONVERSATION_STREAM_EVENT, handler);
       return () => {
         ipcRenderer.removeListener(IPC_CHANNELS.CONVERSATION_STREAM_EVENT, handler);
+      };
+    },
+  },
+  commands: {
+    getSettings: async () => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.COMMANDS_GET_SETTINGS);
+      return VoiceCommandSettingsSchema.parse(result);
+    },
+    updateSettings: async (input: UpdateVoiceCommandSettingsInput) => {
+      const validated = UpdateVoiceCommandSettingsSchema.parse(input);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.COMMANDS_UPDATE_SETTINGS,
+        validated,
+      );
+      return VoiceCommandSettingsSchema.parse(result);
+    },
+    getCatalog: async () => ipcRenderer.invoke(IPC_CHANNELS.COMMANDS_GET_CATALOG),
+    execute: async (request: ExecuteVoiceCommandRequest) => {
+      const validated = ExecuteVoiceCommandRequestSchema.parse(request);
+      return ipcRenderer.invoke(IPC_CHANNELS.COMMANDS_EXECUTE, validated);
+    },
+    onResultEvent: (listener: (result: VoiceCommandExecutionResult) => void) => {
+      const handler = (_event: IpcRendererEvent, payload: unknown) => {
+        if (payload && typeof payload === 'object' && 'requestId' in payload) {
+          listener(payload as VoiceCommandExecutionResult);
+        }
+      };
+      ipcRenderer.on(IPC_CHANNELS.COMMANDS_RESULT_EVENT, handler);
+      return () => {
+        ipcRenderer.removeListener(IPC_CHANNELS.COMMANDS_RESULT_EVENT, handler);
       };
     },
   },

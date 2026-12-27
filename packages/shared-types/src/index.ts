@@ -104,6 +104,19 @@ export type {
 } from './speech.js';
 
 export {
+  DEFAULT_VOICE_COMMAND_SETTINGS,
+  type ExecuteVoiceCommandRequest,
+  type UpdateVoiceCommandSettingsInput,
+  type VoiceCommandAction,
+  type VoiceCommandCategory,
+  type VoiceCommandDefinition,
+  type VoiceCommandExecutionResult,
+  type VoiceCommandRisk,
+  type VoiceCommandSettings,
+  type VoiceCommandState,
+} from './commands.js';
+
+export {
   CONVERSATION_LIMITS,
   DEFAULT_CONVERSATION_SETTINGS,
   type ConversationDeleteResult,

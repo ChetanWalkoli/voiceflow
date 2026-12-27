@@ -1,6 +1,6 @@
 export type SpeechLanguage = 'en' | 'hi' | 'multi';
 
-export type SpeechSessionPurpose = 'voice_typing' | 'conversation';
+export type SpeechSessionPurpose = 'voice_typing' | 'conversation' | 'voice_command';
 
 export type SpeechSessionState =
   | 'idle'

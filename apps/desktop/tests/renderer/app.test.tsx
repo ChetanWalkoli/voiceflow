@@ -304,6 +304,13 @@ function installMockBridge() {
         updateSettings: vi.fn(),
         onStreamEvent: vi.fn(() => () => undefined),
       },
+      commands: {
+        getSettings: vi.fn().mockResolvedValue({ enabled: false, spokenFeedbackEnabled: true, updatedAt: 0 }),
+        updateSettings: vi.fn(),
+        getCatalog: vi.fn().mockResolvedValue([]),
+        execute: vi.fn(),
+        onResultEvent: vi.fn(() => () => undefined),
+      },
     };
 
   Object.defineProperty(window, 'voiceflow', {

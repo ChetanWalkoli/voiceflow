@@ -41,6 +41,10 @@ export function FloatingWidget() {
   const [selectedMicId, setSelectedMicId] = useState<string | null>(null);
   const [speechLanguage, setSpeechLanguage] = useState<SpeechLanguage>('en');
   const [speechProvider, setSpeechProvider] = useState<SpeechProviderId>('deepgram');
+  const [activeMode, setActiveMode] = useState<'voice_typing' | 'voice_command'>(
+    'voice_typing',
+  );
+  const [commandMessage, setCommandMessage] = useState<string | null>(null);
   const [insertionStatus, setInsertionStatus] = useState<TextInsertionStatus | null>(
     null,
   );
@@ -267,6 +271,87 @@ export function FloatingWidget() {
     }
   };
 
+  const handleToggleCommandMode = () => {
+    const api = getVoiceflowApi();
+    const engine = engineRef.current;
+    if (!api || !engine || state === 'unavailable') {
+      return;
+    }
+
+    if (isListening && activeMode === 'voice_command') {
+      void stopAll();
+      setActiveMode('voice_typing');
+      setCommandMessage('Command cancelled.');
+      return;
+    }
+
+    setErrorMessage(null);
+    setCommandMessage(null);
+    setInterimTranscript('');
+    seenTranscriptSeqRef.current.clear();
+    chunkSeqRef.current = 0;
+
+    void (async () => {
+      if (api.commands && typeof api.commands.getSettings === 'function') {
+        const cmdSettings = await api.commands.getSettings();
+        if (!cmdSettings.enabled) {
+          setErrorMessage('Voice commands are disabled. Enable them in Settings.');
+          return;
+        }
+      }
+
+      const started = await api.speech.startSession({
+        language: speechLanguage,
+        purpose: 'voice_command',
+      });
+      if (!started.ok || !started.status.sessionId) {
+        setErrorMessage(
+          started.status.error ?? 'Unable to start voice command mode.',
+        );
+        return;
+      }
+
+      setActiveMode('voice_command');
+      const activeSessionId = started.status.sessionId;
+      sessionIdRef.current = activeSessionId;
+
+      const micOk = await engine.startCapture({
+        deviceId: selectedMicId,
+        onLevel: (level) => setAudioLevel(level),
+        onChunk: (chunk) => {
+          if (sessionIdRef.current !== activeSessionId) {
+            return;
+          }
+          const bytes = new Uint8Array(
+            chunk.data.buffer,
+            chunk.data.byteOffset,
+            chunk.data.byteLength,
+          );
+          api.speech.sendAudioChunk({
+            sessionId: activeSessionId,
+            sequence: chunkSeqRef.current++,
+            data: bytes,
+          });
+        },
+        onStateChange: (nextState, error) => {
+          setCaptureState(nextState);
+          if (nextState === 'error') {
+            setErrorMessage(error);
+            void api.speech.stopSession();
+            sessionIdRef.current = null;
+            setActiveMode('voice_typing');
+          }
+        },
+      });
+
+      if (!micOk) {
+        await api.speech.stopSession();
+        sessionIdRef.current = null;
+        setActiveMode('voice_typing');
+      }
+    })();
+  };
+
   const isListening = speechState === 'listening' || captureState === 'capturing';
   const isTransitioning =
     speechState === 'connecting' ||
@@ -276,24 +361,34 @@ export function FloatingWidget() {
 
   const providerLabel = speechProvider === 'whisper-local' ? 'Whisper' : 'Deepgram';
 
+  const isCommandMode = activeMode === 'voice_command';
+
   const statusLabel =
-    speechState === 'connecting'
-      ? `Connecting to ${providerLabel}...`
-      : speechState === 'finalizing'
-        ? 'Finalizing transcript...'
-        : isListening
-          ? `Listening (${providerLabel})`
-          : speechState === 'error' || captureState === 'error'
-            ? 'Error'
-            : insertionStatus?.state === 'sent'
-              ? 'Text sent'
-              : insertionStatus?.state === 'target-unavailable'
-                ? 'Target unavailable'
-                : insertionStatus?.state === 'failed'
-                  ? 'Insertion failed'
-                  : insertionStatus?.target
-                    ? `Target: ${insertionStatus.target.title.slice(0, 22)}`
-                    : `Ready (${providerLabel})`;
+    isCommandMode && isListening
+      ? `Command Mode: Listening (${providerLabel})`
+      : isCommandMode && speechState === 'connecting'
+        ? 'Command Mode: Connecting...'
+        : isCommandMode && speechState === 'finalizing'
+          ? 'Command Mode: Processing...'
+          : speechState === 'connecting'
+            ? `Connecting to ${providerLabel}...`
+            : speechState === 'finalizing'
+              ? 'Finalizing transcript...'
+              : isListening
+                ? `Listening (${providerLabel})`
+                : speechState === 'error' || captureState === 'error'
+                  ? 'Error'
+                  : commandMessage
+                    ? commandMessage
+                    : insertionStatus?.state === 'sent'
+                      ? 'Text sent'
+                      : insertionStatus?.state === 'target-unavailable'
+                        ? 'Target unavailable'
+                        : insertionStatus?.state === 'failed'
+                          ? 'Insertion failed'
+                          : insertionStatus?.target
+                            ? `Target: ${insertionStatus.target.title.slice(0, 22)}`
+                            : `Ready (${providerLabel})`;
 
   const levelPct = Math.round(Math.max(0, Math.min(1, audioLevel)) * 100);
 
@@ -364,11 +459,23 @@ export function FloatingWidget() {
           ) : null}
           <button
             type="button"
-            className={`widget-capture-button ${isListening ? 'widget-capture-button--active' : ''}`}
+            className="widget-open-link"
             disabled={state === 'unavailable' || isTransitioning}
+            onClick={handleToggleCommandMode}
+          >
+            {isListening && isCommandMode ? 'Cancel' : 'Command'}
+          </button>
+          <button
+            type="button"
+            className={`widget-capture-button ${isListening && !isCommandMode ? 'widget-capture-button--active' : ''}`}
+            disabled={
+              state === 'unavailable' ||
+              isTransitioning ||
+              (isListening && isCommandMode)
+            }
             onClick={handleToggleTranscription}
           >
-            {isListening ? 'Stop' : 'Start Mic'}
+            {isListening && !isCommandMode ? 'Stop' : 'Start Mic'}
           </button>
         </div>
       </footer>

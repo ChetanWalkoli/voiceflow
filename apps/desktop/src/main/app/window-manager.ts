@@ -6,6 +6,7 @@ import {
   type ConversationStreamEvent,
   type SpeechSessionStatus,
   type TranscriptSegment,
+  type VoiceCommandExecutionResult,
   type WhisperDownloadProgress,
 } from '@voiceflow/shared-types';
 import { attachNavigationGuards } from '../security/web-security.js';
@@ -256,6 +257,13 @@ export class WindowManager {
     const window = this.getMainWindow();
     if (window && !window.webContents.isDestroyed()) {
       window.webContents.send(IPC_CHANNELS.CONVERSATION_STREAM_EVENT, event);
+    }
+  }
+
+  notifyCommandResult(result: VoiceCommandExecutionResult): void {
+    const window = this.getMainWindow();
+    if (window && !window.webContents.isDestroyed()) {
+      window.webContents.send(IPC_CHANNELS.COMMANDS_RESULT_EVENT, result);
     }
   }
 

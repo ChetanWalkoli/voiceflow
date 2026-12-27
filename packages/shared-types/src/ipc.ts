@@ -1,4 +1,11 @@
 import type {
+  ExecuteVoiceCommandRequest,
+  UpdateVoiceCommandSettingsInput,
+  VoiceCommandDefinition,
+  VoiceCommandExecutionResult,
+  VoiceCommandSettings,
+} from './commands.js';
+import type {
   ConversationDeleteResult,
   ConversationMessagePage,
   ConversationPage,
@@ -142,6 +149,11 @@ export const IPC_CHANNELS = {
   CONVERSATION_GET_SETTINGS: 'conversation:get-settings',
   CONVERSATION_UPDATE_SETTINGS: 'conversation:update-settings',
   CONVERSATION_STREAM_EVENT: 'conversation:stream-event',
+  COMMANDS_GET_SETTINGS: 'commands:get-settings',
+  COMMANDS_UPDATE_SETTINGS: 'commands:update-settings',
+  COMMANDS_GET_CATALOG: 'commands:get-catalog',
+  COMMANDS_EXECUTE: 'commands:execute',
+  COMMANDS_RESULT_EVENT: 'commands:result-event',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -297,5 +309,18 @@ export interface VoiceflowApi {
       input: UpdateConversationSettingsInput,
     ) => Promise<ConversationSettings>;
     onStreamEvent: (listener: (event: ConversationStreamEvent) => void) => () => void;
+  };
+  readonly commands: {
+    getSettings: () => Promise<VoiceCommandSettings>;
+    updateSettings: (
+      input: UpdateVoiceCommandSettingsInput,
+    ) => Promise<VoiceCommandSettings>;
+    getCatalog: () => Promise<readonly VoiceCommandDefinition[]>;
+    execute: (
+      request: ExecuteVoiceCommandRequest,
+    ) => Promise<VoiceCommandExecutionResult>;
+    onResultEvent: (
+      listener: (result: VoiceCommandExecutionResult) => void,
+    ) => () => void;
   };
 }

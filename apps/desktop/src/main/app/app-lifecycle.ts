@@ -19,6 +19,7 @@ import {
 import { applyMediaPermissionPolicy } from '../security/media-permissions.js';
 import { applyContentSecurityPolicy } from '../security/web-security.js';
 import { logger } from '../services/logger.js';
+import { VoiceCommandService } from '../services/commands/voice-command-service.js';
 import { ConversationRepository } from '../services/conversation/conversation-repository.js';
 import { ConversationService } from '../services/conversation/conversation-service.js';
 import { GeminiConversationProvider } from '../services/conversation/gemini-conversation-provider.js';
@@ -226,6 +227,28 @@ export class AppLifecycle {
     );
     const geminiCredentialManager = new GeminiCredentialManager();
     const geminiProvider = new GeminiProvider();
+    const voiceCommandService = new VoiceCommandService({
+      db,
+      onExecuteAction: (action) => {
+        if (action.type === 'show-app') {
+          this.deps.windowManager.focusOrCreateMainWindow();
+        } else if (action.type === 'hide-app') {
+          this.deps.windowManager.hideMainWindow();
+        } else if (action.type === 'set-theme') {
+          settingsRepository.update({ theme: action.theme });
+          widgetManager.notifyThemeChanged(action.theme);
+        } else if (action.type === 'stop-response') {
+          conversationService.cancel();
+        } else if (action.type === 'stop-voice-typing') {
+          if (speechSessionManager.getActivePurpose() === 'voice_typing') {
+            void speechSessionManager.stopSession();
+          }
+        }
+      },
+      onResultEvent: (result) => {
+        this.deps.windowManager.notifyCommandResult?.(result);
+      },
+    });
     const conversationRepository = new ConversationRepository(db);
     const geminiConversationProvider = new GeminiConversationProvider();
     const conversationService = new ConversationService({
@@ -349,9 +372,27 @@ export class AppLifecycle {
     });
 
     let previousSpeechSessionId: string | null = null;
-    let previousSpeechPurpose: 'voice_typing' | 'conversation' | null = null;
+    let previousSpeechPurpose: 'voice_typing' | 'conversation' | 'voice_command' | null =
+      null;
     speechSessionManager.setEventListeners({
       onTranscript: (segment, purpose) => {
+        if (purpose === 'voice_command') {
+          // Strict routing isolation: command transcripts ONLY go to VoiceCommandService.
+          // Never routed to TextInsertionManager, ClipboardManager, Win32Bridge,
+          // TranscriptionHistoryService, or ConversationService.
+          if (segment.isFinal && segment.text.trim()) {
+            const cmdResult = voiceCommandService.execute(
+              `cmd-${segment.sessionId}-${segment.sequence}`,
+              segment.text,
+            );
+            if (cmdResult.ok && cmdResult.action?.type === 'start-voice-typing') {
+              void speechSessionManager
+                .stopSession()
+                .then(() => speechSessionManager.startSession(undefined, 'voice_typing'));
+            }
+          }
+          return;
+        }
         if (purpose === 'conversation') {
           // Strict routing isolation: conversation transcripts must never reach
           // TextInsertionManager, ClipboardManager, Win32Bridge, or voice-typing history.
@@ -422,6 +463,7 @@ export class AppLifecycle {
       dictionaryService,
       personalizationService,
       conversationService,
+      voiceCommandService,
       onOpenMainWindow: () => {
         this.deps.windowManager.focusOrCreateMainWindow();
       },

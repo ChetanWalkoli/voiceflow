@@ -143,7 +143,11 @@ export class SpeechSessionManager {
     ) {
       if (this.purpose && this.purpose !== requestedPurpose) {
         const ownerLabel =
-          this.purpose === 'conversation' ? 'an AI conversation' : 'voice typing';
+          this.purpose === 'conversation'
+            ? 'an AI conversation'
+            : this.purpose === 'voice_command'
+              ? 'voice command mode'
+              : 'voice typing';
         return {
           ok: false,
           status: {

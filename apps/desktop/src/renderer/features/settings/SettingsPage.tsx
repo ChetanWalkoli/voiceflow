@@ -9,6 +9,7 @@ import { MicrophoneSection } from './MicrophoneSection';
 import { OfflineWhisperSection } from './OfflineWhisperSection';
 import { PersonalizationSection } from './PersonalizationSection';
 import { TextInsertionSection } from './TextInsertionSection';
+import { VoiceCommandsSection } from './VoiceCommandsSection';
 import type { InterfaceLanguage, ThemeMode } from '@voiceflow/shared-types';
 
 const THEME_OPTIONS: readonly { readonly value: ThemeMode; readonly label: string }[] = [
@@ -83,6 +84,8 @@ export function SettingsPage() {
       <DictionarySettingsSection />
 
       <PersonalizationSection />
+
+      <VoiceCommandsSection />
 
       <Card title="General Preferences">
         <p className="card-body">

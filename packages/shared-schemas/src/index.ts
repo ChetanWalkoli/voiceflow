@@ -1,4 +1,13 @@
 export {
+  ExecuteVoiceCommandRequestSchema,
+  UpdateVoiceCommandSettingsSchema,
+  VoiceCommandCategorySchema,
+  VoiceCommandRiskSchema,
+  VoiceCommandSettingsSchema,
+  VoiceCommandStateSchema,
+} from './commands.js';
+
+export {
   CancelConversationSchema,
   ConversationIdRequestSchema,
   ConversationListQuerySchema,

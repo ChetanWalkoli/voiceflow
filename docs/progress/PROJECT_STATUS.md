@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Current Phase | Feature 15 — Application-Aware Writing Context |
+| Current Phase | Feature 16 — Voice Commands & Desktop Assistant Actions |
 | Status | Completed (Pending Manual Windows Testing & Git Approval) |
 | Last Verified Date | 2026-12-27 |
 | Node.js Version | v26.12.0 |

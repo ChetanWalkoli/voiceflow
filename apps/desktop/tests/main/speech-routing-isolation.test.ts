@@ -135,6 +135,18 @@ describe('SpeechSessionManager — routing isolation & single microphone ownersh
     expect(received[1]?.purpose).toBe('voice_typing');
     expect(insertMock).toHaveBeenCalledWith('Hello Notepad');
     expect(historyMock).toHaveBeenCalledWith('Hello Notepad');
+
+    await manager.stopSession();
+
+    // Voice command session routes ONLY to command handler, never insertion/history
+    insertMock.mockClear();
+    historyMock.mockClear();
+    await manager.startSession('en', 'voice_command');
+    fake.emitTranscript('Open settings', true);
+    expect(received).toHaveLength(3);
+    expect(received[2]?.purpose).toBe('voice_command');
+    expect(insertMock).not.toHaveBeenCalled();
+    expect(historyMock).not.toHaveBeenCalled();
   });
 
   it('rejects audio chunks after session stops and is safe on repeated dispose()', async () => {
@@ -155,5 +167,32 @@ describe('SpeechSessionManager — routing isolation & single microphone ownersh
     expect(() => manager.dispose()).not.toThrow();
     expect(() => manager.dispose()).not.toThrow();
     expect(manager.getActivePurpose()).toBeNull();
+  });
+
+  it('rejects conversation start during voice_command and allows safe handoff to voice_typing after stop', async () => {
+    const fake = createFakeProvider();
+    const manager = new SpeechSessionManager({
+      credentialManager: fakeCreds,
+      provider: fake.provider,
+      getDefaultLanguage: () => 'en',
+    });
+
+    const cmd = await manager.startSession('en', 'voice_command');
+    expect(cmd.ok).toBe(true);
+    expect(manager.getActivePurpose()).toBe('voice_command');
+
+    // Conflicting conversation must be rejected without stealing mic
+    const conflict = await manager.startSession('en', 'conversation');
+    expect(conflict.ok).toBe(false);
+    expect(conflict.status.error).toMatch(/voice command mode/i);
+    expect(manager.getActivePurpose()).toBe('voice_command');
+
+    // Safe handoff: release command mode first, then acquire voice_typing
+    await manager.stopSession();
+    expect(manager.getActivePurpose()).toBeNull();
+
+    const typing = await manager.startSession('en', 'voice_typing');
+    expect(typing.ok).toBe(true);
+    expect(manager.getActivePurpose()).toBe('voice_typing');
   });
 });

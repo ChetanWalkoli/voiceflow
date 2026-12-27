@@ -4,7 +4,11 @@ export const MAX_AUDIO_CHUNK_BYTES = 128 * 1024; // 128 KB (~4 seconds of 16kHz 
 
 export const SpeechLanguageSchema = z.enum(['en', 'hi', 'multi']);
 
-export const SpeechSessionPurposeSchema = z.enum(['voice_typing', 'conversation']);
+export const SpeechSessionPurposeSchema = z.enum([
+  'voice_typing',
+  'conversation',
+  'voice_command',
+]);
 
 export const SpeechSessionStateSchema = z.enum([
   'idle',

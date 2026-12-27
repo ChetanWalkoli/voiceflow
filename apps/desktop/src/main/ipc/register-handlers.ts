@@ -3,6 +3,7 @@ import { IPC_CHANNELS, type ThemeMode } from '@voiceflow/shared-types';
 import type { SettingsRepository } from '../database/repositories/settings-repository.js';
 import type { TranscriptionHistoryService } from '../history/transcription-history-service.js';
 import type { TextInsertionManager } from '../insertion/text-insertion-manager.js';
+import type { VoiceCommandService } from '../services/commands/voice-command-service.js';
 import type { ConversationService } from '../services/conversation/conversation-service.js';
 import type { DictionaryService } from '../services/dictionary/dictionary-service.js';
 import type { PersonalizationService } from '../services/personalization/personalization-service.js';
@@ -16,6 +17,7 @@ import type { WritingIntelligenceService } from '../services/writing/writing-int
 import type { FloatingWidgetManager } from '../windows/floating-widget-manager.js';
 import { logger } from '../services/logger.js';
 import { getAppInfo, getAppStatus, handlePing } from './app-handlers.js';
+import { createVoiceCommandsIpcHandlers } from './commands-handlers.js';
 import { createConversationIpcHandlers } from './conversation-handlers.js';
 import { createDictionaryIpcHandlers } from './dictionary-handlers.js';
 import { createHistoryIpcHandlers } from './history-handlers.js';
@@ -45,6 +47,7 @@ export interface RegisterIpcOptions {
   readonly dictionaryService?: DictionaryService;
   readonly personalizationService?: PersonalizationService;
   readonly conversationService?: ConversationService;
+  readonly voiceCommandService?: VoiceCommandService;
   readonly onOpenMainWindow?: () => void;
   readonly onThemeChanged?: (theme: ThemeMode) => void;
 }
@@ -410,6 +413,23 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
     );
   }
 
+  if (options.voiceCommandService) {
+    const commandHandlers = createVoiceCommandsIpcHandlers(options.voiceCommandService);
+    ipcMain.handle(IPC_CHANNELS.COMMANDS_GET_SETTINGS, () =>
+      commandHandlers.getSettings(),
+    );
+    ipcMain.handle(
+      IPC_CHANNELS.COMMANDS_UPDATE_SETTINGS,
+      (_event, rawInput: unknown) => commandHandlers.updateSettings(rawInput),
+    );
+    ipcMain.handle(IPC_CHANNELS.COMMANDS_GET_CATALOG, () =>
+      commandHandlers.getCatalog(),
+    );
+    ipcMain.handle(IPC_CHANNELS.COMMANDS_EXECUTE, (_event, rawRequest: unknown) =>
+      commandHandlers.execute(rawRequest),
+    );
+  }
+
   handlersRegistered = true;
   logger.info('Allowlisted IPC handlers registered');
 }
@@ -481,5 +501,9 @@ export function unregisterIpcHandlers(): void {
   ipcMain.removeHandler(IPC_CHANNELS.CONVERSATION_CANCEL);
   ipcMain.removeHandler(IPC_CHANNELS.CONVERSATION_GET_SETTINGS);
   ipcMain.removeHandler(IPC_CHANNELS.CONVERSATION_UPDATE_SETTINGS);
+  ipcMain.removeHandler(IPC_CHANNELS.COMMANDS_GET_SETTINGS);
+  ipcMain.removeHandler(IPC_CHANNELS.COMMANDS_UPDATE_SETTINGS);
+  ipcMain.removeHandler(IPC_CHANNELS.COMMANDS_GET_CATALOG);
+  ipcMain.removeHandler(IPC_CHANNELS.COMMANDS_EXECUTE);
   handlersRegistered = false;
 }

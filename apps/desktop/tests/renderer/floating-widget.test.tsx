@@ -214,6 +214,13 @@ describe('FloatingWidget UI', () => {
         updateSettings: vi.fn(),
         onStreamEvent: vi.fn(() => () => undefined),
       },
+      commands: {
+        getSettings: vi.fn().mockResolvedValue({ enabled: false, spokenFeedbackEnabled: true, updatedAt: 0 }),
+        updateSettings: vi.fn(),
+        getCatalog: vi.fn().mockResolvedValue([]),
+        execute: vi.fn(),
+        onResultEvent: vi.fn(() => () => undefined),
+      },
     };
 
     Object.defineProperty(window, 'voiceflow', {
@@ -284,6 +291,40 @@ describe('FloatingWidget UI', () => {
 
     await waitFor(() => {
       expect(mockApi.speech.startSession).toHaveBeenCalledWith({ language: 'en' });
+    });
+  });
+
+  it('shows disabled message without starting mic when clicking Command while disabled', async () => {
+    render(<FloatingWidget />);
+
+    const commandBtn = await screen.findByRole('button', { name: 'Command' });
+    fireEvent.click(commandBtn);
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Voice commands are disabled. Enable them in Settings.',
+      );
+    });
+    expect(mockApi.speech.startSession).not.toHaveBeenCalled();
+  });
+
+  it('starts voice_command session from Command button when enabled', async () => {
+    vi.mocked(mockApi.commands.getSettings).mockResolvedValueOnce({
+      enabled: true,
+      spokenFeedbackEnabled: true,
+      updatedAt: 1,
+    });
+
+    render(<FloatingWidget />);
+
+    const commandBtn = await screen.findByRole('button', { name: 'Command' });
+    fireEvent.click(commandBtn);
+
+    await waitFor(() => {
+      expect(mockApi.speech.startSession).toHaveBeenCalledWith({
+        language: 'en',
+        purpose: 'voice_command',
+      });
     });
   });
 });
