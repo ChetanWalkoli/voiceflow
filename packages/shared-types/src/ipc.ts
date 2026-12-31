@@ -58,6 +58,11 @@ import type {
   WritingPreferences,
 } from './personalization.js';
 import type {
+  UpdatePreferences,
+  UpdatePreferencesInput,
+  UpdateStateSnapshot,
+} from './updates.js';
+import type {
   WhisperDownloadProgress,
   WhisperModelId,
   WhisperRuntimeStatus,
@@ -185,6 +190,13 @@ export const IPC_CHANNELS = {
   SPEECH_INTEL_UPDATE_PREFERENCES: 'speech-intelligence:update-preferences',
   SPEECH_INTEL_GET_CAPABILITIES: 'speech-intelligence:get-capabilities',
   SPEECH_INTEL_RESOLVE_REVIEW: 'speech-intelligence:resolve-review',
+  UPDATES_GET_STATE: 'updates:get-state',
+  UPDATES_GET_PREFERENCES: 'updates:get-preferences',
+  UPDATES_UPDATE_PREFERENCES: 'updates:update-preferences',
+  UPDATES_CHECK: 'updates:check',
+  UPDATES_DOWNLOAD: 'updates:download',
+  UPDATES_INSTALL: 'updates:install',
+  UPDATES_STATE_EVENT: 'updates:state-event',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -378,5 +390,14 @@ export interface VoiceflowApi {
     resolveReview: (
       request: ResolveTranscriptReviewRequest,
     ) => Promise<ResolveTranscriptReviewResult>;
+  };
+  readonly updates: {
+    getState: () => Promise<UpdateStateSnapshot>;
+    getPreferences: () => Promise<UpdatePreferences>;
+    updatePreferences: (input: UpdatePreferencesInput) => Promise<UpdatePreferences>;
+    checkForUpdates: () => Promise<UpdateStateSnapshot>;
+    downloadUpdate: () => Promise<UpdateStateSnapshot>;
+    quitAndInstall: () => Promise<{ readonly started: boolean }>;
+    onStateChanged: (listener: (state: UpdateStateSnapshot) => void) => () => void;
   };
 }

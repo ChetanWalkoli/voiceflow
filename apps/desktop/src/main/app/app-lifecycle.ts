@@ -1,13 +1,17 @@
 import { join } from 'node:path';
-import { app, screen, session, type Session } from 'electron';
+import { app, BrowserWindow, screen, session, type Session } from 'electron';
 import {
   DEFAULT_ACTIVATION_SHORTCUT,
+  IPC_CHANNELS,
   type ThemeMode,
   type WidgetPosition,
 } from '@voiceflow/shared-types';
 import { DatabaseManager } from '../database/database-manager.js';
 import { SettingsRepository } from '../database/repositories/settings-repository.js';
 import { TranscriptionRepository } from '../database/repositories/transcription-repository.js';
+import { UpdateSettingsRepository } from '../database/repositories/update-settings-repository.js';
+import { createElectronUpdaterAdapter } from '../services/updates/electron-updater-adapter.js';
+import { UpdateManager } from '../services/updates/update-manager.js';
 import { TranscriptionHistoryService } from '../history/transcription-history-service.js';
 import { TargetWindowManager } from '../insertion/target-window-manager.js';
 import { TextInsertionManager } from '../insertion/text-insertion-manager.js';
@@ -501,6 +505,26 @@ export class AppLifecycle {
       },
     });
 
+    const updateSettingsRepository = new UpdateSettingsRepository(db);
+    const updateManager = new UpdateManager({
+      currentVersion: typeof app?.getVersion === 'function' ? app.getVersion() : '0.0.0',
+      isPackaged: this.deps.electronApp.isPackaged,
+      settingsRepository: updateSettingsRepository,
+      adapterFactory: createElectronUpdaterAdapter,
+      codeSigningConfigured: false,
+      prepareForInstall: async () => {
+        this.deps.windowManager.setIntentionalQuit(true);
+        await this.deps.cleanupManager.run();
+      },
+      onStateChanged: (snapshot) => {
+        for (const win of BrowserWindow.getAllWindows()) {
+          if (!win.isDestroyed()) {
+            win.webContents.send(IPC_CHANNELS.UPDATES_STATE_EVENT, snapshot);
+          }
+        }
+      },
+    });
+
     this.deps.registerIpc({
       settingsRepository,
       shortcutManager,
@@ -519,6 +543,7 @@ export class AppLifecycle {
       voiceCommandService,
       commandDiscoveryService,
       speechIntelligenceService,
+      updateManager,
       onResolveTranscriptReview: (request) => {
         const resolved = pendingReviewGate.resolve(
           request.reviewId,
@@ -628,6 +653,11 @@ export class AppLifecycle {
     this.deps.cleanupManager.register('text-insertion', () => {
       insertionManager.dispose();
     });
+    this.deps.cleanupManager.register('auto-updater', () => {
+      updateManager.dispose();
+    });
+    // Non-blocking background initialization (skipped in dev mode)
+    void updateManager.initialize();
   }
 
   private attachDisplayBoundsListeners(widgetManager: FloatingWidgetManager): void {

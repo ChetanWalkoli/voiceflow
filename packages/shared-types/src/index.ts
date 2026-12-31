@@ -162,6 +162,17 @@ export {
 
 export type { AppRoute } from './ui.js';
 
+export {
+  DEFAULT_UPDATE_PREFERENCES,
+  type UpdateChannel,
+  type UpdateDownloadProgress,
+  type UpdateErrorCategory,
+  type UpdatePreferences,
+  type UpdatePreferencesInput,
+  type UpdateStateSnapshot,
+  type UpdateStatus,
+} from './updates.js';
+
 export type {
   SpeechProviderId,
   WhisperDownloadProgress,

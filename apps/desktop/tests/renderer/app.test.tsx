@@ -341,6 +341,36 @@ function installMockBridge() {
         getCapabilities: vi.fn().mockResolvedValue([]),
         resolveReview: vi.fn().mockResolvedValue({ ok: true }),
       },
+      updates: {
+        getState: vi.fn().mockResolvedValue({
+          status: 'idle',
+          currentVersion: '0.1.0',
+          availableVersion: null,
+          releaseNotes: null,
+          releaseDate: null,
+          downloadProgress: null,
+          lastCheckedAt: null,
+          channel: 'stable',
+          error: null,
+          errorCategory: null,
+          isDevMode: true,
+          cancellationSupported: false,
+          codeSigningConfigured: false,
+        }),
+        getPreferences: vi.fn().mockResolvedValue({
+          autoCheckEnabled: true,
+          channel: 'stable',
+          notificationsEnabled: true,
+          autoDownload: false,
+          autoInstall: false,
+          updatedAt: '2026-12-31T00:00:00.000Z',
+        }),
+        updatePreferences: vi.fn(),
+        checkForUpdates: vi.fn(),
+        downloadUpdate: vi.fn(),
+        quitAndInstall: vi.fn(),
+        onStateChanged: vi.fn(() => () => undefined),
+      },
     };
 
   Object.defineProperty(window, 'voiceflow', {

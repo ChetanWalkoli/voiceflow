@@ -16,6 +16,7 @@ import type { WhisperModelManager } from '../services/speech/whisper/whisper-mod
 import type { GeminiCredentialManager } from '../services/writing/gemini-credential-manager.js';
 import type { GeminiProvider } from '../services/writing/gemini-provider.js';
 import type { WritingIntelligenceService } from '../services/writing/writing-intelligence-service.js';
+import type { UpdateManager } from '../services/updates/update-manager.js';
 import type { FloatingWidgetManager } from '../windows/floating-widget-manager.js';
 import { assertTrustedIpcSender } from '../security/ipc-sender-guard.js';
 import { logger } from '../services/logger.js';
@@ -31,6 +32,7 @@ import { createSettingsIpcHandlers } from './settings-handlers.js';
 import { createShortcutsIpcHandlers } from './shortcuts-handlers.js';
 import { createSpeechIntelligenceIpcHandlers } from './speech-intelligence-handlers.js';
 import { createSpeechIpcHandlers } from './speech-handlers.js';
+import { createUpdatesIpcHandlers } from './updates-handlers.js';
 import { createWhisperIpcHandlers } from './whisper-handlers.js';
 import { createWidgetIpcHandlers } from './widget-handlers.js';
 import { createWritingIpcHandlers } from './writing-handlers.js';
@@ -55,6 +57,7 @@ export interface RegisterIpcOptions {
   readonly voiceCommandService?: VoiceCommandService;
   readonly commandDiscoveryService?: CommandDiscoveryService;
   readonly speechIntelligenceService?: SpeechIntelligenceService;
+  readonly updateManager?: UpdateManager;
   readonly onResolveTranscriptReview?: (request: {
     readonly reviewId: string;
     readonly action: 'correct' | 'dismiss';
@@ -523,6 +526,43 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
     );
   }
 
+  if (options.updateManager) {
+    const updatesHandlers = createUpdatesIpcHandlers(options.updateManager);
+    const guardUpdates = (event: Electron.IpcMainInvokeEvent) => {
+      if (options.allowedDevOrigin !== undefined || options.packagedRendererDir !== undefined) {
+        assertTrustedIpcSender(event, {
+          allowedDevOrigin: options.allowedDevOrigin ?? null,
+          packagedRendererDir: options.packagedRendererDir ?? null,
+          mainWindowOnly: true,
+        });
+      }
+    };
+    ipcMain.handle(IPC_CHANNELS.UPDATES_GET_STATE, (event) => {
+      guardUpdates(event);
+      return updatesHandlers.getState();
+    });
+    ipcMain.handle(IPC_CHANNELS.UPDATES_GET_PREFERENCES, (event) => {
+      guardUpdates(event);
+      return updatesHandlers.getPreferences();
+    });
+    ipcMain.handle(IPC_CHANNELS.UPDATES_UPDATE_PREFERENCES, (event, rawInput: unknown) => {
+      guardUpdates(event);
+      return updatesHandlers.updatePreferences(rawInput);
+    });
+    ipcMain.handle(IPC_CHANNELS.UPDATES_CHECK, (event) => {
+      guardUpdates(event);
+      return updatesHandlers.checkForUpdates();
+    });
+    ipcMain.handle(IPC_CHANNELS.UPDATES_DOWNLOAD, (event) => {
+      guardUpdates(event);
+      return updatesHandlers.downloadUpdate();
+    });
+    ipcMain.handle(IPC_CHANNELS.UPDATES_INSTALL, (event) => {
+      guardUpdates(event);
+      return updatesHandlers.quitAndInstall();
+    });
+  }
+
   handlersRegistered = true;
   logger.info('Allowlisted IPC handlers registered');
 }
@@ -611,5 +651,11 @@ export function unregisterIpcHandlers(): void {
   ipcMain.removeHandler(IPC_CHANNELS.SPEECH_INTEL_UPDATE_PREFERENCES);
   ipcMain.removeHandler(IPC_CHANNELS.SPEECH_INTEL_GET_CAPABILITIES);
   ipcMain.removeHandler(IPC_CHANNELS.SPEECH_INTEL_RESOLVE_REVIEW);
+  ipcMain.removeHandler(IPC_CHANNELS.UPDATES_GET_STATE);
+  ipcMain.removeHandler(IPC_CHANNELS.UPDATES_GET_PREFERENCES);
+  ipcMain.removeHandler(IPC_CHANNELS.UPDATES_UPDATE_PREFERENCES);
+  ipcMain.removeHandler(IPC_CHANNELS.UPDATES_CHECK);
+  ipcMain.removeHandler(IPC_CHANNELS.UPDATES_DOWNLOAD);
+  ipcMain.removeHandler(IPC_CHANNELS.UPDATES_INSTALL);
   handlersRegistered = false;
 }

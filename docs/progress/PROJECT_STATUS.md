@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Current Phase | Milestone 22 — Windows Installer & Production Packaging |
-| Status | Completed (Pending Clean-VM Install/Upgrade/Uninstall & Git Approval) |
+| Current Phase | Milestone 23 — Auto Update & Release Management |
+| Status | Completed (Pending Controlled-Release Verification & Git Approval) |
 | Last Verified Date | 2026-12-31 |
 | Node.js Version | v26.12.0 |
 | pnpm Version | v12.5.1 |

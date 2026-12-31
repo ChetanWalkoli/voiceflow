@@ -2,6 +2,12 @@ appId: com.voiceflow.ai.desktop
 productName: Voiceflow AI
 # better-sqlite3@13.2.0 and koffi ship ABI-stable N-API prebuilds; skip node-gyp rebuild.
 npmRebuild: false
+generateUpdatesFilesForAllChannels: true
+publish:
+  - provider: github
+    owner: ChetanWalkoli
+    repo: voiceflow
+    releaseType: draft
 directories:
   output: release
 files:

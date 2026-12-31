@@ -10,6 +10,7 @@ import { OfflineWhisperSection } from './OfflineWhisperSection';
 import { PersonalizationSection } from './PersonalizationSection';
 import { SpeechIntelligenceSection } from './SpeechIntelligenceSection';
 import { TextInsertionSection } from './TextInsertionSection';
+import { UpdatesSection } from './UpdatesSection';
 import { VoiceCommandsSection } from './VoiceCommandsSection';
 import type { InterfaceLanguage, ThemeMode } from '@voiceflow/shared-types';
 
@@ -89,6 +90,8 @@ export function SettingsPage() {
       <PersonalizationSection />
 
       <VoiceCommandsSection />
+
+      <UpdatesSection />
 
       <Card title="General Preferences">
         <p className="card-body">

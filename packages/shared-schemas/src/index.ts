@@ -124,6 +124,16 @@ export {
 } from './shortcuts.js';
 
 export {
+  UpdateChannelSchema,
+  UpdateDownloadProgressSchema,
+  UpdateErrorCategorySchema,
+  UpdatePreferencesInputSchema,
+  UpdatePreferencesSchema,
+  UpdateStateSnapshotSchema,
+  UpdateStatusSchema,
+} from './updates.js';
+
+export {
   SpeechProviderIdSchema,
   WhisperDownloadProgressSchema,
   WhisperDownloadStateSchema,

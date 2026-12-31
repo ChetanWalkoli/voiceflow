@@ -31,6 +31,8 @@ import {
   type UpdateCustomContextInput,
   type UpdateDictionaryEntryInput,
   type UpdateWritingPreferencesInput,
+  type UpdatePreferencesInput,
+  type UpdateStateSnapshot,
   type UpdateShortcutRequest,
   type VoiceflowApi,
   type WhisperDownloadProgress,
@@ -82,6 +84,9 @@ import {
   TranscriptionHistorySearchQuerySchema,
   TranscriptSegmentSchema,
   UpdateAppSettingsRequestSchema,
+  UpdatePreferencesInputSchema,
+  UpdatePreferencesSchema,
+  UpdateStateSnapshotSchema,
   UpdateShortcutRequestSchema,
   UpdateShortcutResultSchema,
   ValidateCredentialResultSchema,
@@ -731,6 +736,45 @@ const voiceflowApi: VoiceflowApi = {
     resolveReview: async (request: ResolveTranscriptReviewRequest) => {
       const validated = ResolveTranscriptReviewRequestSchema.parse(request);
       return ipcRenderer.invoke(IPC_CHANNELS.SPEECH_INTEL_RESOLVE_REVIEW, validated);
+    },
+  },
+  updates: {
+    getState: async () => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.UPDATES_GET_STATE);
+      return UpdateStateSnapshotSchema.parse(result);
+    },
+    getPreferences: async () => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.UPDATES_GET_PREFERENCES);
+      return UpdatePreferencesSchema.parse(result);
+    },
+    updatePreferences: async (input: UpdatePreferencesInput) => {
+      const validated = UpdatePreferencesInputSchema.parse(input);
+      const result: unknown = await ipcRenderer.invoke(
+        IPC_CHANNELS.UPDATES_UPDATE_PREFERENCES,
+        validated,
+      );
+      return UpdatePreferencesSchema.parse(result);
+    },
+    checkForUpdates: async () => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.UPDATES_CHECK);
+      return UpdateStateSnapshotSchema.parse(result);
+    },
+    downloadUpdate: async () => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.UPDATES_DOWNLOAD);
+      return UpdateStateSnapshotSchema.parse(result);
+    },
+    quitAndInstall: async () => ipcRenderer.invoke(IPC_CHANNELS.UPDATES_INSTALL),
+    onStateChanged: (listener: (state: UpdateStateSnapshot) => void) => {
+      const handler = (_event: IpcRendererEvent, rawState: unknown) => {
+        const parsed = UpdateStateSnapshotSchema.safeParse(rawState);
+        if (parsed.success) {
+          listener(parsed.data);
+        }
+      };
+      ipcRenderer.on(IPC_CHANNELS.UPDATES_STATE_EVENT, handler);
+      return () => {
+        ipcRenderer.removeListener(IPC_CHANNELS.UPDATES_STATE_EVENT, handler);
+      };
     },
   },
 };
