@@ -132,6 +132,11 @@
 - `floating-widget.test.tsx`: low-confidence Deepgram review indicator, inline manual correction, optional `Add to Dictionary`, and zero fabricated review warnings for Whisper.
 - `pending-review-gate.test.ts`: exact-once main-process insertion & history gating for low-confidence Deepgram segments, immediate pass-through for high-confidence / Whisper / missing confidence, duplicate Apply/Dismiss prevention, stale session reset and shutdown cleanup.
 
+### Milestone 21 (Integration & Reliability Hardening)
+- `ipc-sender-guard.test.ts`: `SEC-01` & `SEC-03` — valid packaged/dev origins, sibling prefix rejection, encoded path traversal rejection, `mainWindowOnly` blocking `widget.html` from `conversation:*`.
+- `error-boundary.test.tsx`: `REL-02` — route and compact widget error containment, hidden stack details, retry recovery.
+- `migrations-full-chain.test.ts`: `DB-01` — fresh `001 → 015`, idempotent re-run, FK cascade across reopen, seeded v9 → v15 upgrade preservation, rollback on failing migration.
+
 > Note: Automated database tests use isolated temporary directories and never touch the user's real development database. Native module compatibility is additionally verified directly inside Electron (`45.8.2`, Node `24.24.0`, ABI `150`).
 
 ## 3. Acceptance Criteria Rules

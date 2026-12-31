@@ -1,16 +1,30 @@
 import type { Session } from 'electron';
 import { logger } from '../services/logger.js';
+import { isTrustedAppUrl } from './ipc-sender-guard.js';
 
 export function isTrustedRendererOrigin(
   requestingOrigin: string,
   allowedDevOrigin: string | null,
+  packagedRendererDir: string | null = null,
 ): boolean {
   if (!requestingOrigin) {
     return false;
   }
 
+  if (packagedRendererDir) {
+    return isTrustedAppUrl(requestingOrigin, allowedDevOrigin, packagedRendererDir);
+  }
+
+  // Fallback for legacy callers/unit tests without an explicit renderer directory:
+  // still validate URL syntax and reject non-file / path-traversal attempts.
   if (requestingOrigin.startsWith('file://')) {
-    return true;
+    try {
+      const parsed = new URL(requestingOrigin);
+      const decoded = decodeURIComponent(parsed.pathname);
+      return parsed.protocol === 'file:' && !decoded.includes('..');
+    } catch {
+      return false;
+    }
   }
 
   if (!allowedDevOrigin) {
@@ -47,6 +61,7 @@ export function isAudioOnlyMediaRequest(
 export function applyMediaPermissionPolicy(
   targetSession: Session,
   allowedDevOrigin: string | null,
+  packagedRendererDir: string | null = null,
 ): void {
   targetSession.setPermissionCheckHandler(
     (_webContents, permission, requestingOrigin, details) => {
@@ -57,7 +72,7 @@ export function applyMediaPermissionPolicy(
           : undefined;
 
       const allowed =
-        isTrustedRendererOrigin(origin, allowedDevOrigin) &&
+        isTrustedRendererOrigin(origin, allowedDevOrigin, packagedRendererDir) &&
         isAudioOnlyMediaRequest(permission, mediaTypes);
 
       if (!allowed && permission === 'media') {
@@ -80,7 +95,7 @@ export function applyMediaPermissionPolicy(
           : undefined;
 
       const allowed =
-        isTrustedRendererOrigin(origin, allowedDevOrigin) &&
+        isTrustedRendererOrigin(origin, allowedDevOrigin, packagedRendererDir) &&
         isAudioOnlyMediaRequest(permission, mediaTypes);
 
       if (!allowed) {

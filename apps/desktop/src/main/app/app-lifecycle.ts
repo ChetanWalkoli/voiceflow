@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { app, screen, session, type Session } from 'electron';
 import {
   DEFAULT_ACTIVATION_SHORTCUT,
@@ -183,7 +184,11 @@ export class AppLifecycle {
     this.deps.applyCsp(defaultSession, isDev);
     const devServerUrl = process.env.ELECTRON_RENDERER_URL;
     const allowedDevOrigin = devServerUrl ? new URL(devServerUrl).origin : null;
-    this.deps.applyMediaPermissions?.(defaultSession, allowedDevOrigin);
+    const packagedRendererDir = join(__dirname, '../renderer');
+    this.deps.applyMediaPermissions?.(
+      defaultSession,
+      allowedDevOrigin,
+    );
 
     const db = this.deps.databaseManager.initialize();
     this.deps.cleanupManager.register('database', () => {
@@ -527,6 +532,8 @@ export class AppLifecycle {
         void insertionManager.handleFinalTranscript(resolved.segment);
         return true;
       },
+      allowedDevOrigin,
+      packagedRendererDir,
       onOpenMainWindow: () => {
         this.deps.windowManager.focusOrCreateMainWindow();
       },

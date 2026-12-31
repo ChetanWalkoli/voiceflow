@@ -17,6 +17,7 @@ import type { GeminiCredentialManager } from '../services/writing/gemini-credent
 import type { GeminiProvider } from '../services/writing/gemini-provider.js';
 import type { WritingIntelligenceService } from '../services/writing/writing-intelligence-service.js';
 import type { FloatingWidgetManager } from '../windows/floating-widget-manager.js';
+import { assertTrustedIpcSender } from '../security/ipc-sender-guard.js';
 import { logger } from '../services/logger.js';
 import { getAppInfo, getAppStatus, handlePing } from './app-handlers.js';
 import { createCommandDiscoveryIpcHandlers } from './command-discovery-handlers.js';
@@ -61,6 +62,8 @@ export interface RegisterIpcOptions {
   }) => boolean;
   readonly onOpenMainWindow?: () => void;
   readonly onThemeChanged?: (theme: ThemeMode) => void;
+  readonly allowedDevOrigin?: string | null;
+  readonly packagedRendererDir?: string | null;
 }
 
 export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
@@ -387,40 +390,64 @@ export function registerIpcHandlers(options: RegisterIpcOptions = {}): void {
 
   if (options.conversationService) {
     const convHandlers = createConversationIpcHandlers(options.conversationService);
-    ipcMain.handle(IPC_CHANNELS.CONVERSATION_LIST, (_event, rawQuery: unknown) =>
-      convHandlers.list(rawQuery),
-    );
-    ipcMain.handle(IPC_CHANNELS.CONVERSATION_CREATE, (_event, rawInput: unknown) =>
-      convHandlers.create(rawInput),
-    );
-    ipcMain.handle(IPC_CHANNELS.CONVERSATION_GET, (_event, rawRequest: unknown) =>
-      convHandlers.get(rawRequest),
-    );
-    ipcMain.handle(IPC_CHANNELS.CONVERSATION_RENAME, (_event, rawInput: unknown) =>
-      convHandlers.rename(rawInput),
-    );
-    ipcMain.handle(IPC_CHANNELS.CONVERSATION_DELETE, (_event, rawRequest: unknown) =>
-      convHandlers.delete(rawRequest),
-    );
-    ipcMain.handle(IPC_CHANNELS.CONVERSATION_GET_MESSAGES, (_event, rawQuery: unknown) =>
-      convHandlers.getMessages(rawQuery),
-    );
+    const guardConv = (event: Electron.IpcMainInvokeEvent) => {
+      if (options.allowedDevOrigin !== undefined || options.packagedRendererDir !== undefined) {
+        assertTrustedIpcSender(event, {
+          allowedDevOrigin: options.allowedDevOrigin ?? null,
+          packagedRendererDir: options.packagedRendererDir ?? null,
+          mainWindowOnly: true,
+        });
+      }
+    };
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_LIST, (event, rawQuery: unknown) => {
+      guardConv(event);
+      return convHandlers.list(rawQuery);
+    });
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_CREATE, (event, rawInput: unknown) => {
+      guardConv(event);
+      return convHandlers.create(rawInput);
+    });
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_GET, (event, rawRequest: unknown) => {
+      guardConv(event);
+      return convHandlers.get(rawRequest);
+    });
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_RENAME, (event, rawInput: unknown) => {
+      guardConv(event);
+      return convHandlers.rename(rawInput);
+    });
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_DELETE, (event, rawRequest: unknown) => {
+      guardConv(event);
+      return convHandlers.delete(rawRequest);
+    });
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_GET_MESSAGES, (event, rawQuery: unknown) => {
+      guardConv(event);
+      return convHandlers.getMessages(rawQuery);
+    });
     ipcMain.handle(
       IPC_CHANNELS.CONVERSATION_DELETE_MESSAGE,
-      (_event, rawRequest: unknown) => convHandlers.deleteMessage(rawRequest),
+      (event, rawRequest: unknown) => {
+        guardConv(event);
+        return convHandlers.deleteMessage(rawRequest);
+      },
     );
-    ipcMain.handle(IPC_CHANNELS.CONVERSATION_SEND_MESSAGE, (_event, rawInput: unknown) =>
-      convHandlers.sendMessage(rawInput),
-    );
-    ipcMain.handle(IPC_CHANNELS.CONVERSATION_CANCEL, (_event, rawRequest: unknown) =>
-      convHandlers.cancel(rawRequest),
-    );
-    ipcMain.handle(IPC_CHANNELS.CONVERSATION_GET_SETTINGS, () =>
-      convHandlers.getSettings(),
-    );
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_SEND_MESSAGE, (event, rawInput: unknown) => {
+      guardConv(event);
+      return convHandlers.sendMessage(rawInput);
+    });
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_CANCEL, (event, rawRequest: unknown) => {
+      guardConv(event);
+      return convHandlers.cancel(rawRequest);
+    });
+    ipcMain.handle(IPC_CHANNELS.CONVERSATION_GET_SETTINGS, (event) => {
+      guardConv(event);
+      return convHandlers.getSettings();
+    });
     ipcMain.handle(
       IPC_CHANNELS.CONVERSATION_UPDATE_SETTINGS,
-      (_event, rawInput: unknown) => convHandlers.updateSettings(rawInput),
+      (event, rawInput: unknown) => {
+        guardConv(event);
+        return convHandlers.updateSettings(rawInput);
+      },
     );
   }
 

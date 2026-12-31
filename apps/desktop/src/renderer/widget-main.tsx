@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { FloatingWidget } from './features/floating-widget';
 import './styles/tokens.css';
 import './styles/global.css';
@@ -13,6 +14,8 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <FloatingWidget />
+    <ErrorBoundary scope="floating-widget" compact>
+      <FloatingWidget />
+    </ErrorBoundary>
   </StrictMode>,
 );

@@ -2,9 +2,9 @@
 
 | Field | Value |
 | --- | --- |
-| Current Phase | Feature 18 — Voice Intelligence & Adaptive Speech Recognition |
-| Status | Completed (Pending Manual Windows Testing & Git Approval) |
-| Last Verified Date | 2026-12-27 |
+| Current Phase | Milestone 22 — Windows Installer & Production Packaging |
+| Status | Completed (Pending Clean-VM Install/Upgrade/Uninstall & Git Approval) |
+| Last Verified Date | 2026-12-31 |
 | Node.js Version | v26.12.0 |
 | pnpm Version | v12.5.1 |
 

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { AppShell } from '../components/layout/AppShell';
+import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { useAppStore } from '../stores/use-app-store';
 import { ThemeProvider } from './providers/ThemeProvider';
 import { AppRouter } from './router';
@@ -37,7 +38,9 @@ export function App() {
           </button>
         }
       >
-        <AppRouter />
+        <ErrorBoundary scope={`route:${route}`} key={route}>
+          <AppRouter />
+        </ErrorBoundary>
       </AppShell>
     </ThemeProvider>
   );

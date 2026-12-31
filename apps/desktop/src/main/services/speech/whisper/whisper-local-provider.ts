@@ -40,7 +40,7 @@ export class WhisperLocalProvider implements SpeechProvider {
     const status = this.modelManager.getStatus();
     if (!status.binaryAvailable || !status.binaryPath) {
       throw new Error(
-        'whisper-cli.exe is not installed. Place the official whisper.cpp executable in your Voiceflow userData/bin/whisper directory.',
+        'whisper-cli.exe is not available. Reinstall Voiceflow AI or place the official whisper.cpp executable in your Voiceflow userData/bin/whisper directory.',
       );
     }
 
@@ -48,6 +48,13 @@ export class WhisperLocalProvider implements SpeechProvider {
     if (!this.modelManager.isModelInstalled(modelId)) {
       throw new Error(
         `Whisper model "${modelId}" is not installed. Download it in Settings before starting offline transcription.`,
+      );
+    }
+
+    const integrityValid = await this.modelManager.verifyModelIntegrity(modelId);
+    if (!integrityValid) {
+      throw new Error(
+        `Whisper model "${modelId}" failed SHA-256 integrity verification. Re-download it in Settings before starting offline transcription.`,
       );
     }
 
