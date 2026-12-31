@@ -9,36 +9,48 @@ export const WHISPER_AUDIO_CONSTANTS = {
   silenceRmsThreshold: 0.004,
 } as const;
 
+function writeWavHeader(
+  target: Buffer,
+  dataLength: number,
+  sampleRate: number,
+  channels: number,
+): void {
+  const bytesPerSample = WHISPER_AUDIO_CONSTANTS.bytesPerSample;
+  const blockAlign = channels * bytesPerSample;
+  const byteRate = sampleRate * blockAlign;
+
+  target.write('RIFF', 0);
+  target.writeUInt32LE(36 + dataLength, 4);
+  target.write('WAVE', 8);
+  target.write('fmt ', 12);
+  target.writeUInt32LE(16, 16); // PCM subchunk size
+  target.writeUInt16LE(1, 20); // PCM format
+  target.writeUInt16LE(channels, 22);
+  target.writeUInt32LE(sampleRate, 24);
+  target.writeUInt32LE(byteRate, 28);
+  target.writeUInt16LE(blockAlign, 32);
+  target.writeUInt16LE(WHISPER_AUDIO_CONSTANTS.bitsPerSample, 34);
+  target.write('data', 36);
+  target.writeUInt32LE(dataLength, 40);
+}
+
 /**
  * Encodes 16 kHz mono PCM16 bytes into an in-memory RIFF/WAV buffer suitable
- * for whisper.cpp CLI consumption.
+ * for whisper.cpp CLI consumption using a single Buffer allocation.
  */
 export function encodePcm16ToWav(
   pcmData: Uint8Array,
   sampleRate: number = WHISPER_AUDIO_CONSTANTS.sampleRate,
   channels: number = WHISPER_AUDIO_CONSTANTS.channels,
 ): Buffer {
-  const bytesPerSample = WHISPER_AUDIO_CONSTANTS.bytesPerSample;
-  const blockAlign = channels * bytesPerSample;
-  const byteRate = sampleRate * blockAlign;
+  const blockAlign = channels * WHISPER_AUDIO_CONSTANTS.bytesPerSample;
   const dataLength = pcmData.byteLength - (pcmData.byteLength % blockAlign);
-  const header = Buffer.alloc(44);
-
-  header.write('RIFF', 0);
-  header.writeUInt32LE(36 + dataLength, 4);
-  header.write('WAVE', 8);
-  header.write('fmt ', 12);
-  header.writeUInt32LE(16, 16); // PCM subchunk size
-  header.writeUInt16LE(1, 20); // PCM format
-  header.writeUInt16LE(channels, 22);
-  header.writeUInt32LE(sampleRate, 24);
-  header.writeUInt32LE(byteRate, 28);
-  header.writeUInt16LE(blockAlign, 32);
-  header.writeUInt16LE(WHISPER_AUDIO_CONSTANTS.bitsPerSample, 34);
-  header.write('data', 36);
-  header.writeUInt32LE(dataLength, 40);
-
-  return Buffer.concat([header, Buffer.from(pcmData.buffer, pcmData.byteOffset, dataLength)]);
+  const wav = Buffer.allocUnsafe(44 + dataLength);
+  writeWavHeader(wav, dataLength, sampleRate, channels);
+  if (dataLength > 0) {
+    wav.set(pcmData.subarray(0, dataLength), 44);
+  }
+  return wav;
 }
 
 /**
@@ -107,16 +119,80 @@ export class WhisperAudioProcessor {
     return combined;
   }
 
+  /**
+   * Computes RMS directly over buffered chunks without allocating a combined PCM buffer.
+   */
   isSilence(threshold: number = WHISPER_AUDIO_CONSTANTS.silenceRmsThreshold): boolean {
-    const pcm = this.combinePcm();
-    if (pcm.byteLength === 0) {
+    if (this.totalBytes < 2) {
       return true;
     }
-    return computePcm16Rms(pcm) < threshold;
+
+    let sumSquares = 0;
+    let sampleCount = 0;
+    let carryValid = false;
+    let carryByte = 0;
+
+    for (const chunk of this.chunks) {
+      let start = 0;
+      if (carryValid && chunk.byteLength > 0) {
+        const raw = (chunk[0]! << 8) | carryByte;
+        const signed = raw >= 0x8000 ? raw - 0x10000 : raw;
+        const normalized = signed / 32768;
+        sumSquares += normalized * normalized;
+        sampleCount += 1;
+        carryValid = false;
+        start = 1;
+      }
+
+      const remaining = chunk.byteLength - start;
+      const pairs = Math.floor(remaining / 2);
+      if (pairs > 0) {
+        const view = new DataView(chunk.buffer, chunk.byteOffset + start, pairs * 2);
+        for (let i = 0; i < pairs; i++) {
+          const sample = view.getInt16(i * 2, true) / 32768;
+          sumSquares += sample * sample;
+        }
+        sampleCount += pairs;
+      }
+
+      if (remaining % 2 === 1) {
+        carryValid = true;
+        carryByte = chunk[chunk.byteLength - 1]!;
+      }
+    }
+
+    if (sampleCount === 0) {
+      return true;
+    }
+    return Math.sqrt(sumSquares / sampleCount) < threshold;
   }
 
-  toWavBuffer(): Buffer {
-    return encodePcm16ToWav(this.combinePcm());
+  /**
+   * Encodes buffered PCM16 chunks into a RIFF/WAV buffer in a single allocation
+   * without creating intermediate combined PCM buffers.
+   */
+  toWavBuffer(
+    sampleRate: number = WHISPER_AUDIO_CONSTANTS.sampleRate,
+    channels: number = WHISPER_AUDIO_CONSTANTS.channels,
+  ): Buffer {
+    const blockAlign = channels * WHISPER_AUDIO_CONSTANTS.bytesPerSample;
+    const dataLength = this.totalBytes - (this.totalBytes % blockAlign);
+    const wav = Buffer.allocUnsafe(44 + dataLength);
+    writeWavHeader(wav, dataLength, sampleRate, channels);
+
+    let offset = 44;
+    let remaining = dataLength;
+    for (const chunk of this.chunks) {
+      if (remaining <= 0) {
+        break;
+      }
+      const copyLen = Math.min(chunk.byteLength, remaining);
+      wav.set(copyLen === chunk.byteLength ? chunk : chunk.subarray(0, copyLen), offset);
+      offset += copyLen;
+      remaining -= copyLen;
+    }
+
+    return wav;
   }
 
   clear(): void {

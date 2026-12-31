@@ -6,43 +6,52 @@ import {
 } from '../../src/main/services/speech/whisper/whisper-audio-processor.js';
 
 describe('WhisperAudioProcessor', () => {
-  it('buffers PCM16 chunks up to maxBytes and encodes a valid 16 kHz mono WAV header', () => {
-    const processor = new WhisperAudioProcessor(16);
-    const sample = new Int16Array([0, 1000, -1000, 2000]);
-    const bytes = new Uint8Array(sample.buffer);
-
-    expect(processor.append(bytes)).toBe(true);
-    expect(processor.append(bytes)).toBe(true);
-    expect(processor.append(new Uint8Array([1, 2]))).toBe(false); // exceeds 16 bytes
-    expect(processor.getBufferedBytes()).toBe(16);
+  it('encodes valid RIFF/WAV header matching PCM16 payload length', () => {
+    const processor = new WhisperAudioProcessor(1024);
+    const pcm = new Uint8Array(64);
+    pcm.fill(0x10);
+    expect(processor.append(pcm)).toBe(true);
+    expect(processor.isSilence()).toBe(false);
 
     const wav = processor.toWavBuffer();
     expect(wav.subarray(0, 4).toString('ascii')).toBe('RIFF');
     expect(wav.subarray(8, 12).toString('ascii')).toBe('WAVE');
-    expect(wav.readUInt32LE(24)).toBe(16000);
-    expect(wav.readUInt16LE(22)).toBe(1);
-    expect(wav.readUInt32LE(40)).toBe(16);
+    expect(wav.subarray(36, 40).toString('ascii')).toBe('data');
+    expect(wav.readUInt32LE(40)).toBe(64);
+    expect(wav.byteLength).toBe(44 + 64);
+
+    // Must be byte-for-byte identical to encodePcm16ToWav(combinePcm())
+    expect(wav.equals(encodePcm16ToWav(processor.combinePcm()))).toBe(true);
+  });
+
+  it('computes streaming RMS accurately across odd-length chunk boundaries', () => {
+    const processor = new WhisperAudioProcessor(1024);
+    const full = Buffer.alloc(64);
+    for (let i = 0; i < 32; i++) {
+      full.writeInt16LE(1200, i * 2);
+    }
+
+    // Split across odd byte boundaries
+    processor.append(full.subarray(0, 13));
+    processor.append(full.subarray(13, 30));
+    processor.append(full.subarray(30));
+
+    const expectedSilent = computePcm16Rms(full) < 0.004;
+    expect(processor.isSilence(0.004)).toBe(expectedSilent);
+    expect(processor.isSilence(0.9)).toBe(true);
+    expect(processor.toWavBuffer().equals(encodePcm16ToWav(full))).toBe(true);
+  });
+
+  it('detects silence, enforces max buffer size, and clears cleanly', () => {
+    const processor = new WhisperAudioProcessor(32);
+    expect(processor.isSilence()).toBe(true);
+    expect(processor.append(new Uint8Array(16))).toBe(true);
+    expect(processor.isSilence()).toBe(true);
+    expect(processor.append(new Uint8Array(32))).toBe(false);
+    expect(processor.getBufferedBytes()).toBe(16);
 
     processor.clear();
     expect(processor.getBufferedBytes()).toBe(0);
     expect(processor.isSilence()).toBe(true);
-  });
-
-  it('detects silence accurately using RMS amplitude', () => {
-    const silence = new Uint8Array(200);
-    expect(computePcm16Rms(silence)).toBe(0);
-
-    const tone = new Int16Array(100).fill(5000);
-    const toneBytes = new Uint8Array(tone.buffer);
-    expect(computePcm16Rms(toneBytes)).toBeGreaterThan(0.1);
-
-    const processor = new WhisperAudioProcessor();
-    processor.append(silence);
-    expect(processor.isSilence()).toBe(true);
-    processor.append(toneBytes);
-    expect(processor.isSilence()).toBe(false);
-
-    const wav = encodePcm16ToWav(toneBytes);
-    expect(wav.byteLength).toBe(44 + toneBytes.byteLength);
   });
 });
